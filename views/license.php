@@ -34,7 +34,7 @@ if (!empty($license_expires)) {
         ' &mdash; License Expires: <span class="license-expires">%1$s</span>',
         $license_expires === 'lifetime' ?
             'Never (lifetime)' :
-            esc_html(date_i18n(get_option('date_format'), strtotime($license_expires)))
+            date_i18n(get_option('date_format'), strtotime($license_expires))
     );
 }
 
