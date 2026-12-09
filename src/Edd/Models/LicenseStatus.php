@@ -23,6 +23,7 @@ abstract class LicenseStatus extends BaseModel
     public const string LICENSE_FAILED = 'inactive';
     public const string LICENSE_INACTIVE = 'inactive';
     public const string LICENSE_INVALID = 'invalid';
+    public const string LICENSE_LIFETIME = 'lifetime';
     public const string LICENSE_VALID = 'valid';
     public const string LICENSE_CHECK_LICENSE = 'check_license';
     public const string LICENSE_SITE_INACTIVE = 'site_inactive';

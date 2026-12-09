@@ -28,8 +28,8 @@ printf('License Status: <span class="license-status %1$s">%1$s</span>', $license
 if (!empty($license_expires)) {
     printf(
         ' &mdash; License Expires: <span class="license-expires">%1$s</span>',
-        $license_expires === 'lifetime' ?
-            'Never (lifetime)' :
+        $license_expires === LicenseStatus::LICENSE_LIFETIME ?
+            $this->getStrings()['never-lifetime'] :
             date_i18n(get_option('date_format'), strtotime($license_expires))
     );
 }
