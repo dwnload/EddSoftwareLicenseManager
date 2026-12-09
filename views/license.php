@@ -24,13 +24,17 @@ echo "<div class='EddSoftwareLicenseManager'>";
 if ($is_expired) {
     echo '<span class="dashicons dashicons-warning"></span>&nbsp;';
 }
-printf('License Status: <span class="license-status %1$s">%1$s</span>', $license_status);
+printf(
+    'License Status: <span class="license-status %1$s">%2$s</span>',
+    esc_attr($license_status),
+    esc_html($license_status)
+);
 if (!empty($license_expires)) {
     printf(
         ' &mdash; License Expires: <span class="license-expires">%1$s</span>',
         $license_expires === 'lifetime' ?
             'Never (lifetime)' :
-            date_i18n(get_option('date_format'), strtotime($license_expires))
+            esc_html(date_i18n(get_option('date_format'), strtotime($license_expires)))
     );
 }
 
