@@ -53,7 +53,7 @@ class LicenseTest extends WP_UnitTestCase
             'lifetime' => [LicenseStatus::LICENSE_LIFETIME, false],
             'future date' => [EddResponse::EXPIRES_FUTURE, false],
             'past date' => [EddResponse::EXPIRES_PAST, true],
-            'unparseable date' => ['not-a-date', false],
+            'unparsable date' => ['not-a-date', false],
         ];
     }
 

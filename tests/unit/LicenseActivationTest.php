@@ -106,7 +106,7 @@ class LicenseActivationTest extends WP_UnitTestCase
 
         $this->assertFalse($result);
         $this->assertSame($stored, $this->getStoredLicense());
-        $this->assertWpError($this->manager->lastError(), $error, sprintf(
+        $this->assertLicenseError($this->manager->lastError(), $error, sprintf(
             $this->manager->getStrings()[$string_key],
             EddResponse::ITEM_NAME
         ));
@@ -117,7 +117,7 @@ class LicenseActivationTest extends WP_UnitTestCase
         $this->mockEddApi(['success' => false, 'license' => LicenseStatus::LICENSE_INVALID]);
 
         $this->assertFalse($this->manager->activate(self::LICENSE_KEY));
-        $this->assertWpError(
+        $this->assertLicenseError(
             $this->manager->lastError(),
             AbstractLicenceManager::ERROR_REQUEST_FAILED,
             $this->manager->getStrings()['request-failed']
@@ -182,7 +182,7 @@ class LicenseActivationTest extends WP_UnitTestCase
 
         $this->assertFalse($this->manager->deactivate(self::LICENSE_KEY));
         $this->assertSame($stored, $this->getStoredLicense());
-        $this->assertWpError(
+        $this->assertLicenseError(
             $this->manager->lastError(),
             AbstractLicenceManager::ERROR_REQUEST_FAILED,
             $this->manager->getStrings()['deactivation-failed']
@@ -201,7 +201,7 @@ class LicenseActivationTest extends WP_UnitTestCase
         $this->assertNull($this->manager->lastError());
     }
 
-    private function assertWpError(?WP_Error $error, string $code, string $message): void
+    private function assertLicenseError(?WP_Error $error, string $code, string $message): void
     {
         $this->assertInstanceOf(WP_Error::class, $error);
         $this->assertSame($code, $error->get_error_code());
