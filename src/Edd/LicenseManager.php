@@ -30,6 +30,7 @@ use function sanitize_key;
 use function sanitize_text_field;
 use function sprintf;
 use function str_replace;
+use function time;
 use function wp_create_nonce;
 use function wp_enqueue_script;
 use function wp_enqueue_style;
@@ -209,8 +210,9 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
      */
     protected function scheduleEvents(): void
     {
-        if (!wp_next_scheduled(self::HOOK_WEEKLY)) {
-            wp_schedule_event(current_time('timestamp'), 'weekly', self::HOOK_WEEKLY, [$this->parent->getSlug()]);
+        $args = [$this->parent->getSlug()];
+        if (!wp_next_scheduled(self::HOOK_WEEKLY, $args)) {
+            wp_schedule_event(time(), 'weekly', self::HOOK_WEEKLY, $args);
         }
     }
 
@@ -236,6 +238,11 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
      */
     protected function cron(string $plugin_id): void
     {
+        // Every instance listens on the same hook; only check the license this instance owns.
+        if ($plugin_id !== $this->parent->getSlug()) {
+            return;
+        }
+
         $data = License::getLicenseData();
         if (empty($data[$plugin_id]) || empty($data[$plugin_id]['license'])) {
             return;
