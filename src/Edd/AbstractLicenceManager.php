@@ -249,10 +249,10 @@ abstract class AbstractLicenceManager
             $this->getStrings()['renew']
         );
 
-        // Unlimited ??
-        if ($response->getLicenseLimit() === 0) {
-            $license_limit = $this->getStrings()['unlimited'];
-        }
+        // A license limit of 0 means unlimited activations.
+        $license_limit = $response->getLicenseLimit() === 0 ?
+            $this->getStrings()['unlimited'] :
+            $response->getLicenseLimit();
 
         if (strcasecmp($response->getLicense(), LicenseStatus::LICENSE_ACTIVE) === 0) {
             $message = $this->getStrings()['license-key-is-active'] . ' ';
@@ -260,7 +260,7 @@ abstract class AbstractLicenceManager
             $message .= sprintf(
                 $this->getStrings()['%1$s/%2$-sites'],
                 $response->getSiteCount(),
-                $response->getLicenseLimit()
+                $license_limit
             );
         } elseif (strcasecmp($response->getLicense(), LicenseStatus::LICENSE_EXPIRED) === 0) {
             if (strtotime($response->getExpires()) > time()) {
