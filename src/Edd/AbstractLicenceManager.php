@@ -285,13 +285,11 @@ abstract class AbstractLicenceManager
         $status = $option[$plugin_id]['status'] ?? '';
         $option[$plugin_id]['expires'] = trim($response->getExpires());
         $option[$plugin_id]['status'] = $response->getLicense();
-        $key = $this->getTransientKey($this->pluginData->getItemId() . '_license_message', self::TRANSIENT_PREFIX);
+        $key = $this->getTransientKey($plugin_id . '_license_message', self::TRANSIENT_PREFIX);
 
-        if ($update_option) {
-            if (!empty($status) && $status !== $option[$plugin_id]['status']) {
-                License::updateData($option);
-                delete_transient($key);
-            }
+        if ($update_option && $status !== $option[$plugin_id]['status']) {
+            License::updateData($option);
+            delete_transient($key);
         }
 
         return $message;
