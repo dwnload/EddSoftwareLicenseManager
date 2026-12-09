@@ -54,6 +54,7 @@ abstract class AbstractLicenceManager
     public const string DEACTIVATE_LICENCE = 'deactivate_license';
     public const string TRANSIENT_PREFIX = 'dwnload_edd_slm_';
     public const string LICENSE_SETTING = 'dwnload_license_data';
+    public const string ERROR_REQUEST_FAILED = 'license_request_failed';
     protected PluginData $pluginData;
 
     /**
@@ -148,6 +149,10 @@ abstract class AbstractLicenceManager
                 'edd-software-license-manager'
             ),
             'license-deactivated' => __('License deactivated.', 'edd-software-license-manager'),
+            'deactivation-failed' => __(
+                'The license could not be deactivated. Please try again.',
+                'edd-software-license-manager'
+            ),
             'save-changes' => __('Save changes to keep this license key.', 'edd-software-license-manager'),
             'update-notice' => __(
                 "Updating this plugin will lose any customizations you have made. 'Cancel' to stop, 'OK' to update.",
@@ -200,7 +205,7 @@ abstract class AbstractLicenceManager
         // EDD answers a failed activation with `success: false` (and the key's own `license`/`expires`), so only a
         // successful response may be saved. Otherwise a key for another product, or an expired one, would be stored.
         if (!$response->isValidResponse() || !$response->getSuccess()) {
-            $this->license_error = new WP_Error($response->getError(), $this->getErrorMessage($response));
+            $this->license_error = $this->getResponseError($response, $this->getStrings()['request-failed']);
             return false;
         }
 
@@ -238,7 +243,7 @@ abstract class AbstractLicenceManager
         $this->license_error = null;
 
         if (!$response->isValidResponse() || !$response->getSuccess()) {
-            $this->license_error = new WP_Error($response->getError(), $this->getErrorMessage($response));
+            $this->license_error = $this->getResponseError($response, $this->getStrings()['deactivation-failed']);
             return false;
         }
 
@@ -349,11 +354,28 @@ abstract class AbstractLicenceManager
     }
 
     /**
+     * Build the WP_Error for a failed EDD license response.
+     * EDD doesn't always send an `error` code (e.g. a failed deactivation, or no usable response at all), and WP_Error
+     * drops errors with an empty code, so those get ERROR_REQUEST_FAILED.
+     * @param LicenseStatus $response
+     * @param string|null $fallback Message to use when EDD's error code is missing or unknown.
+     * @return WP_Error
+     */
+    private function getResponseError(LicenseStatus $response, ?string $fallback = null): WP_Error
+    {
+        return new WP_Error(
+            $response->getError() !== '' ? $response->getError() : self::ERROR_REQUEST_FAILED,
+            $this->getErrorMessage($response, $fallback)
+        );
+    }
+
+    /**
      * Get a translated message for a failed EDD license response.
      * @param LicenseStatus $response
+     * @param string|null $fallback Message to use when EDD's error code is missing or unknown.
      * @return string
      */
-    private function getErrorMessage(LicenseStatus $response): string
+    private function getErrorMessage(LicenseStatus $response, ?string $fallback = null): string
     {
         return match ($response->getError()) {
             LicenseStatus::ERROR_EXPIRED => $this->getStrings()['license-key-expired'],
@@ -369,7 +391,7 @@ abstract class AbstractLicenceManager
             LicenseStatus::ERROR_NO_ACTIVATIONS_LEFT => $this->getStrings()['no-activations-left'],
             LicenseStatus::ERROR_LICENSE_NOT_ACTIVABLE => $this->getStrings()['license-not-activable'],
             LicenseStatus::ERROR_SITE_INACTIVE => $this->getStrings()['site-is-inactive'],
-            default => $this->getStrings()['license-status-unknown'],
+            default => $fallback ?? $this->getStrings()['license-status-unknown'],
         };
     }
 
