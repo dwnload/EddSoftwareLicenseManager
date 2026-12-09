@@ -138,14 +138,15 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
         wp_enqueue_script(
             self::HANDLE,
             $get_src('assets/js/licensemanager.js'),
-            ['jquery'],
+            [],
             self::VERSION,
             true
         );
         wp_localize_script(self::HANDLE, 'EddLicenseManager', [
             'action' => sanitize_key(self::AJAX_ACTION),
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'error' => $this->getStrings()['request-failed'],
             'nonce' => wp_create_nonce(plugin_basename(__FILE__) . self::AJAX_ACTION . '-nonce'),
-            'loading' => admin_url('/images/spinner-2x.gif'),
         ]);
     }
 
