@@ -13,12 +13,14 @@ use Dwnload\WpSettingsApi\Settings\SectionManager;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Plugin\HooksTrait;
 use TheFrosty\WpUtilities\Plugin\WpHooksInterface;
+use WP_Http;
 use function __;
 use function admin_url;
 use function apply_filters;
 use function array_key_exists;
 use function check_ajax_referer;
 use function current_time;
+use function current_user_can;
 use function defined;
 use function dirname;
 use function esc_html__;
@@ -50,6 +52,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
     use HooksTrait;
 
     public const string AJAX_ACTION = __CLASS__;
+    public const string CAPABILITY = 'manage_options';
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
     public const string VERSION = '2.3.3';
@@ -151,15 +154,25 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
      */
     protected function licenseAjax(): void
     {
+        $plugin_id = sanitize_text_field(wp_unslash($_POST['plugin_id'] ?? ''));
+
+        // Every instance shares this AJAX action; only the instance that owns the plugin should respond.
+        if ($plugin_id !== $this->parent->getSlug()) {
+            return;
+        }
+
         check_ajax_referer(plugin_basename(__FILE__) . self::AJAX_ACTION . '-nonce', 'nonce');
 
-        if (empty($_POST) || empty($_POST['license_key'])) {
-            wp_send_json_error();
+        if (!current_user_can(self::CAPABILITY)) {
+            wp_send_json_error(null, WP_Http::FORBIDDEN);
+        }
+
+        if (empty($_POST['license_key']) || empty($_POST['plugin_action'])) {
+            wp_send_json_error(null, WP_Http::BAD_REQUEST);
         }
 
         $license_key = sanitize_text_field(wp_unslash($_POST['license_key']));
         $plugin_action = sanitize_text_field(wp_unslash($_POST['plugin_action']));
-        $plugin_id = sanitize_text_field(wp_unslash($_POST['plugin_id']));
 
         switch ($plugin_action) {
             case LicenseStatus::LICENSE_ACTIVATE:
