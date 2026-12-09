@@ -12,19 +12,19 @@ class CheckLicense extends LicenseStatus
 {
 
     /** @var  bool $success */
-    private bool $success;
+    private bool $success = false;
 
     /** @var  string $checksum */
-    private string $checksum;
+    private string $checksum = '';
 
     /** @var  int $license_limit */
-    private int $license_limit;
+    private int $license_limit = 0;
 
     /** @var  int $site_count */
-    private int $site_count;
+    private int $site_count = 0;
 
     /** @var  int|string $activations_left */
-    private int|string $activations_left;
+    private int|string $activations_left = 0;
 
     /**
      * @param bool $success
@@ -99,7 +99,7 @@ class CheckLicense extends LicenseStatus
     }
 
     /**
-     * @return int
+     * @return int|string
      */
     public function getActivationsLeft(): int|string
     {
