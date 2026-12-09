@@ -132,7 +132,7 @@ abstract class AbstractLicenceManager
                 'edd-software-license-manager'
             ),
             'update-available' => __(
-                '<strong>%1$s %2$s</strong> is available. <a href="%3$s" class="thickbox" title="%4s">Check out what\'s new</a> or <a href="%5$s"%6$s>update now</a>.',
+                '<strong>%1$s %2$s</strong> is available. <a href="%3$s" class="thickbox" title="%4$s">Check out what\'s new</a> or <a href="%5$s"%6$s>update now</a>.',
                 'edd-software-license-manager'
             ),
         ];
@@ -250,7 +250,7 @@ abstract class AbstractLicenceManager
 
         $response = $this->getCheckLicense($api_params);
 
-        // If response doesn't include license data, return
+        // If response doesn't include license data, return.
         if (!$response->isValidResponse()) {
             return $this->getStrings()['license-status-unknown'];
         }

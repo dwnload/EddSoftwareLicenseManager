@@ -12,6 +12,8 @@ use Dwnload\WpSettingsApi\Settings\FieldTypes;
 use Dwnload\WpSettingsApi\Settings\SectionManager;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Plugin\HooksTrait;
+use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
+use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use TheFrosty\WpUtilities\Plugin\WpHooksInterface;
 use WP_Http;
 use function __;
@@ -46,10 +48,10 @@ use const WEEK_IN_SECONDS;
  * Class LicenseManager
  * @package Dwnload\EddSoftwareLicenseManager\Edd
  */
-class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
+class LicenseManager extends AbstractLicenceManager implements HttpFoundationRequestInterface, WpHooksInterface
 {
 
-    use HooksTrait;
+    use HooksTrait, HttpFoundationRequestTrait;
 
     public const string AJAX_ACTION = self::class;
     public const string CAPABILITY = 'manage_options';
@@ -155,7 +157,10 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
      */
     protected function licenseAjax(): void
     {
-        $plugin_id = sanitize_text_field(wp_unslash($_POST['plugin_id'] ?? ''));
+        // Set from globals when this instance wasn't registered through PluginInterface::add().
+        $this->setRequest();
+        $request = $this->getRequest()->request;
+        $plugin_id = sanitize_text_field(wp_unslash($request->getString('plugin_id')));
 
         // Every instance shares this AJAX action; only the instance that owns the plugin should respond.
         if ($plugin_id !== $this->parent->getSlug()) {
@@ -168,12 +173,12 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
             wp_send_json_error(null, WP_Http::FORBIDDEN);
         }
 
-        if (empty($_POST['license_key']) || empty($_POST['plugin_action'])) {
+        $license_key = sanitize_text_field(wp_unslash($request->getString('license_key')));
+        $plugin_action = sanitize_text_field(wp_unslash($request->getString('plugin_action')));
+
+        if ($license_key === '' || $plugin_action === '') {
             wp_send_json_error(null, WP_Http::BAD_REQUEST);
         }
-
-        $license_key = sanitize_text_field(wp_unslash($_POST['license_key']));
-        $plugin_action = sanitize_text_field(wp_unslash($_POST['plugin_action']));
 
         switch ($plugin_action) {
             case LicenseStatus::LICENSE_ACTIVATE:
@@ -235,6 +240,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
 
     /**
      * Cron callback.
+     * @param string $plugin_id
      */
     protected function cron(string $plugin_id): void
     {
