@@ -20,6 +20,7 @@ use function add_query_arg;
 use function date_i18n;
 use function delete_transient;
 use function esc_url;
+use function esc_url_raw;
 use function get_option;
 use function is_wp_error;
 use function json_decode;
@@ -341,12 +342,12 @@ abstract class AbstractLicenceManager
             'user-agent' => sprintf(
                 'EddLicenseManager/%s; %s',
                 LicenseManager::VERSION,
-                esc_url(get_bloginfo('url'))
+                esc_url_raw(get_bloginfo('url'))
             ),
         ];
         $args = (array)apply_filters('dwnload_api_remote_post_args', []);
         $args = wp_parse_args($args, $defaults);
-        $response = wp_remote_post(esc_url($this->pluginData->getApiUrl()), $args);
+        $response = wp_remote_post(esc_url_raw($this->pluginData->getApiUrl()), $args);
 
         // Make sure the response came back okay.
         $code = wp_remote_retrieve_response_code($response);
