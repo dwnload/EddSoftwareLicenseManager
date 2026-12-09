@@ -15,6 +15,7 @@ use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Api\TransientsTrait;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use Throwable;
+use WP_Error;
 use WP_Http;
 use function __;
 use function add_query_arg;
@@ -53,7 +54,14 @@ abstract class AbstractLicenceManager
     public const string DEACTIVATE_LICENCE = 'deactivate_license';
     public const string TRANSIENT_PREFIX = 'dwnload_edd_slm_';
     public const string LICENSE_SETTING = 'dwnload_license_data';
+    public const string ERROR_REQUEST_FAILED = 'license_request_failed';
     protected PluginData $pluginData;
+
+    /**
+     * The error from the last failed activation or deactivation, if any.
+     * @var WP_Error|null $license_error
+     */
+    private ?WP_Error $license_error = null;
 
     /**
      * AbstractLicenceManager constructor.
@@ -127,6 +135,25 @@ abstract class AbstractLicenceManager
             'license-key-is-disabled' => __('License key is disabled.', 'edd-software-license-manager'),
             'site-is-inactive' => __('Site is inactive.', 'edd-software-license-manager'),
             'license-status-unknown' => __('License status is unknown.', 'edd-software-license-manager'),
+            'license-key-not-found' => __('License key not found.', 'edd-software-license-manager'),
+            'license-key-wrong-product-%s' => __(
+                'This license key is not valid for %s.',
+                'edd-software-license-manager'
+            ),
+            'no-activations-left' => __(
+                'This license key has no activations left.',
+                'edd-software-license-manager'
+            ),
+            'license-not-activable' => __(
+                'This license key cannot be activated. Use the license key for this product instead.',
+                'edd-software-license-manager'
+            ),
+            'license-deactivated' => __('License deactivated.', 'edd-software-license-manager'),
+            'deactivation-failed' => __(
+                'The license could not be deactivated. Please try again.',
+                'edd-software-license-manager'
+            ),
+            'save-changes' => __('Save changes to keep this license key.', 'edd-software-license-manager'),
             'update-notice' => __(
                 "Updating this plugin will lose any customizations you have made. 'Cancel' to stop, 'OK' to update.",
                 'edd-software-license-manager'
@@ -173,21 +200,25 @@ abstract class AbstractLicenceManager
         ];
 
         $response = $this->getActivateLicense($api_params);
+        $this->license_error = null;
 
-        if ($response->isValidResponse()) {
-            $key = $this->getTransientKey($plugin_id . '_license_message', self::TRANSIENT_PREFIX);
-            $option = License::getLicenseData();
-            $option[$plugin_id]['license'] = trim($license);
-            $option[$plugin_id]['expires'] = trim($response->getExpires());
-            $option[$plugin_id]['status'] = trim($response->getLicense());
-
-            License::updateData($option);
-            delete_transient($key);
-
-            return $option;
+        // EDD answers a failed activation with `success: false` (and the key's own `license`/`expires`), so only a
+        // successful response may be saved. Otherwise a key for another product, or an expired one, would be stored.
+        if (!$response->isValidResponse() || !$response->getSuccess()) {
+            $this->license_error = $this->getResponseError($response, $this->getStrings()['request-failed']);
+            return false;
         }
 
-        return false;
+        $key = $this->getTransientKey($plugin_id . '_license_message', self::TRANSIENT_PREFIX);
+        $option = License::getLicenseData();
+        $option[$plugin_id]['license'] = trim($license);
+        $option[$plugin_id]['expires'] = trim($response->getExpires());
+        $option[$plugin_id]['status'] = trim($response->getLicense());
+
+        License::updateData($option);
+        delete_transient($key);
+
+        return $option;
     }
 
     /**
@@ -209,21 +240,23 @@ abstract class AbstractLicenceManager
         ];
 
         $response = $this->getDeactivateLicense($api_params);
+        $this->license_error = null;
 
-        if ($response->isValidResponse()) {
-            $key = $this->getTransientKey($plugin_id . '_license_message', self::TRANSIENT_PREFIX);
-            $option = License::getLicenseData();
-            $option[$plugin_id]['license'] = trim($license);
-            $option[$plugin_id]['expires'] = trim($response->getExpires());
-            $option[$plugin_id]['status'] = trim($response->getLicense());
-
-            License::updateData($option);
-            delete_transient($key);
-
-            return $option;
+        if (!$response->isValidResponse() || !$response->getSuccess()) {
+            $this->license_error = $this->getResponseError($response, $this->getStrings()['deactivation-failed']);
+            return false;
         }
 
-        return false;
+        $key = $this->getTransientKey($plugin_id . '_license_message', self::TRANSIENT_PREFIX);
+        $option = License::getLicenseData();
+        $option[$plugin_id]['license'] = trim($license);
+        $option[$plugin_id]['expires'] = trim($response->getExpires());
+        $option[$plugin_id]['status'] = trim($response->getLicense());
+
+        License::updateData($option);
+        delete_transient($key);
+
+        return $option;
     }
 
     /**
@@ -270,7 +303,11 @@ abstract class AbstractLicenceManager
             $this->getStrings()['unlimited'] :
             $response->getLicenseLimit();
 
-        if (strcasecmp($response->getLicense(), LicenseStatus::LICENSE_ACTIVE) === 0) {
+        // EDD's check_license reports an active license as `valid`.
+        if (
+            strcasecmp($response->getLicense(), LicenseStatus::LICENSE_VALID) === 0 ||
+            strcasecmp($response->getLicense(), LicenseStatus::LICENSE_ACTIVE) === 0
+        ) {
             $message = $this->getStrings()['license-key-is-active'] . ' ';
             $message .= sprintf($this->getStrings()['expires%s'], $expires) . ' ';
             $message .= sprintf(
@@ -309,6 +346,57 @@ abstract class AbstractLicenceManager
         }
 
         return $message;
+    }
+
+    /**
+     * Get the error from the last failed activateLicense() or deactivateLicense() call.
+     * @return WP_Error|null
+     */
+    protected function getLicenseError(): ?WP_Error
+    {
+        return $this->license_error;
+    }
+
+    /**
+     * Build the WP_Error for a failed EDD license response.
+     * EDD doesn't always send an `error` code (e.g. a failed deactivation, or no usable response at all), and WP_Error
+     * drops errors with an empty code, so those get ERROR_REQUEST_FAILED.
+     * @param LicenseStatus $response
+     * @param string|null $fallback Message to use when EDD's error code is missing or unknown.
+     * @return WP_Error
+     */
+    private function getResponseError(LicenseStatus $response, ?string $fallback = null): WP_Error
+    {
+        return new WP_Error(
+            $response->getError() !== '' ? $response->getError() : self::ERROR_REQUEST_FAILED,
+            $this->getErrorMessage($response, $fallback)
+        );
+    }
+
+    /**
+     * Get a translated message for a failed EDD license response.
+     * @param LicenseStatus $response
+     * @param string|null $fallback Message to use when EDD's error code is missing or unknown.
+     * @return string
+     */
+    private function getErrorMessage(LicenseStatus $response, ?string $fallback = null): string
+    {
+        return match ($response->getError()) {
+            LicenseStatus::ERROR_EXPIRED => $this->getStrings()['license-key-expired'],
+            LicenseStatus::ERROR_DISABLED => $this->getStrings()['license-key-is-disabled'],
+            LicenseStatus::ERROR_MISSING,
+            LicenseStatus::ERROR_INVALID => $this->getStrings()['license-key-not-found'],
+            LicenseStatus::ERROR_INVALID_ITEM_ID,
+            LicenseStatus::ERROR_ITEM_NAME_MISMATCH,
+            LicenseStatus::ERROR_KEY_MISMATCH => sprintf(
+                $this->getStrings()['license-key-wrong-product-%s'],
+                $this->pluginData->getItemName()
+            ),
+            LicenseStatus::ERROR_NO_ACTIVATIONS_LEFT => $this->getStrings()['no-activations-left'],
+            LicenseStatus::ERROR_LICENSE_NOT_ACTIVABLE => $this->getStrings()['license-not-activable'],
+            LicenseStatus::ERROR_SITE_INACTIVE => $this->getStrings()['site-is-inactive'],
+            default => $fallback ?? $this->getStrings()['license-status-unknown'],
+        };
     }
 
     /**

@@ -3,3 +3,5 @@
 vendor
 wordpress
 composer.lock
+tests/.phpunit.cache
+tests/clover.xml

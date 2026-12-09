@@ -5,12 +5,30 @@
   const BUTTON_SELECTOR = '.EddSoftwareLicenseManagerButton'
   const CONTAINER_SELECTOR = '.EddSoftwareLicenseManager'
   const MESSAGE_SELECTOR = '.EddSoftwareLicenseManagerMessage'
+  const STATUS_SELECTOR = '.license-status'
   const CHECK_LICENSE = 'check_license'
+
+  const getInput = (pluginId) => document.querySelector(`input[name$="[${CSS.escape(pluginId)}]"]`)
+
+  // Every license key input on the page, found through its buttons.
+  const getInputs = () => [...new Set(
+    [...document.querySelectorAll(BUTTON_SELECTOR)].map((button) => getInput(button.dataset.plugin_id))
+  )].filter(Boolean)
+
+  const isDirty = () => getInputs().some((input) => input.value !== input.defaultValue)
 
   const setMessage = (container, html) => {
     const message = container?.querySelector(MESSAGE_SELECTOR)
     if (message) {
       message.innerHTML = html
+    }
+  }
+
+  const setStatus = (container, status) => {
+    const element = container?.querySelector(STATUS_SELECTOR)
+    if (element && status) {
+      element.className = `${STATUS_SELECTOR.slice(1)} ${status}`
+      element.textContent = status
     }
   }
 
@@ -23,7 +41,7 @@
     event.preventDefault()
     const container = button.closest(CONTAINER_SELECTOR)
     const { action, plugin_id: pluginId } = button.dataset
-    const input = document.querySelector(`input[name$="[${CSS.escape(pluginId)}]"]`)
+    const input = getInput(pluginId)
 
     if (!input || input.value.trim() === '') {
       return
@@ -55,21 +73,31 @@
       const json = await response.json()
 
       if (!json.success) {
-        setMessage(container, EddLicenseManager.error)
+        setMessage(container, json.data?.message ?? EddLicenseManager.error)
         return
       }
 
-      if (action === CHECK_LICENSE) {
-        setMessage(container, json.data)
-        return
-      }
-
-      document.getElementById('submit')?.click()
+      setStatus(container, json.data.status)
+      // Activating or deactivating no longer saves the form; remind the user to save the key themselves.
+      const reminder = action !== CHECK_LICENSE && isDirty() ? ` ${EddLicenseManager.saveChanges}` : ''
+      setMessage(container, `${json.data.message}${reminder}`)
     } catch {
       setMessage(container, EddLicenseManager.error)
     } finally {
       spinner.remove()
       button.disabled = false
+    }
+  })
+
+  // Warn before leaving the page with an unsaved license key; saving the form clears the warning.
+  let isSubmitting = false
+  document.addEventListener('submit', () => {
+    isSubmitting = true
+  })
+  window.addEventListener('beforeunload', (event) => {
+    if (!isSubmitting && isDirty()) {
+      event.preventDefault()
+      event.returnValue = ''
     }
   })
 })()

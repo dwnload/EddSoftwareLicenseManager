@@ -11,9 +11,6 @@ namespace Dwnload\EddSoftwareLicenseManager\Edd\Models;
 class CheckLicense extends LicenseStatus
 {
 
-    /** @var  bool $success */
-    private bool $success = false;
-
     /** @var  string $checksum */
     private string $checksum = '';
 
@@ -25,22 +22,6 @@ class CheckLicense extends LicenseStatus
 
     /** @var  int|string $activations_left */
     private int|string $activations_left = 0;
-
-    /**
-     * @param bool $success
-     */
-    public function setSuccess(bool $success): void
-    {
-        $this->success = $success;
-    }
-
-    /**
-     * @return bool
-     */
-    public function getSuccess(): bool
-    {
-        return $this->success;
-    }
 
     /**
      * @param string $checksum
@@ -59,11 +40,11 @@ class CheckLicense extends LicenseStatus
     }
 
     /**
-     * @param int $license_limit
+     * @param int|string $license_limit EDD may send numbers as strings.
      */
-    public function setLicenseLimit(int $license_limit): void
+    public function setLicenseLimit(int|string $license_limit): void
     {
-        $this->license_limit = $license_limit;
+        $this->license_limit = (int)$license_limit;
     }
 
     /**
@@ -75,11 +56,11 @@ class CheckLicense extends LicenseStatus
     }
 
     /**
-     * @param int $site_count
+     * @param int|string $site_count EDD may send numbers as strings.
      */
-    public function setSiteCount(int $site_count): void
+    public function setSiteCount(int|string $site_count): void
     {
-        $this->site_count = $site_count;
+        $this->site_count = (int)$site_count;
     }
 
     /**

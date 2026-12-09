@@ -50,11 +50,21 @@
       "Dwnload\\EddSoftwareLicenseManager\\": "src"
     }
   },
+  "autoload-dev": {
+    "psr-4": {
+      "Dwnload\\Tests\\EddSoftwareLicenseManager\\": "tests/unit"
+    }
+  },
   "scripts": {
     "install-codestandards": "Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run",
     "phpcs": "bash ./vendor/bin/phpcs.sh --standard=phpcs-ruleset.xml",
     "phpcs:fix": "bash ./vendor/bin/phpcbf.sh --standard=phpcs-ruleset.xml",
     "refactor": "rector --ansi",
-    "test:refactor": "rector --dry-run --debug --ansi"
+    "test:refactor": "rector --dry-run --debug --ansi",
+    "phpunit": "./vendor/bin/phpunit",
+    "tests": [
+      "@phpcs",
+      "@phpunit"
+    ]
   }
 }

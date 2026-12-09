@@ -15,6 +15,7 @@ use TheFrosty\WpUtilities\Plugin\HooksTrait;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
 use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use TheFrosty\WpUtilities\Plugin\WpHooksInterface;
+use WP_Error;
 use WP_Http;
 use function __;
 use function admin_url;
@@ -150,6 +151,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
             'action' => sanitize_key(self::AJAX_ACTION),
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'error' => $this->getStrings()['request-failed'],
+            'saveChanges' => $this->getStrings()['save-changes'],
             'nonce' => wp_create_nonce(plugin_basename(__FILE__) . self::AJAX_ACTION . '-nonce'),
         ]);
     }
@@ -194,7 +196,10 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
                     $this->pluginData->getItemId()
                 );
                 if ($response !== false) {
-                    wp_send_json_success($response);
+                    wp_send_json_success([
+                        'message' => $this->getStrings()['license-key-is-active'],
+                        'status' => License::getLicenseStatus($plugin_id),
+                    ]);
                 }
                 break;
             case LicenseStatus::LICENSE_DEACTIVATE:
@@ -204,16 +209,27 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
                     $this->pluginData->getItemId()
                 );
                 if ($response !== false) {
-                    wp_send_json_success($response);
+                    wp_send_json_success([
+                        'message' => $this->getStrings()['license-deactivated'],
+                        'status' => License::getLicenseStatus($plugin_id),
+                    ]);
                 }
                 break;
             case LicenseStatus::LICENSE_CHECK_LICENSE:
-                $response = $this->checkLicense($license_key, $plugin_id, update_option: true);
-                wp_send_json_success($response);
+                // Only a check of the stored key may update its stored status and expiry.
+                $response = $this->checkLicense(
+                    $license_key,
+                    $plugin_id,
+                    update_option: $license_key === License::getLicenseKey($plugin_id)
+                );
+                wp_send_json_success(['message' => $response]);
                 break;
         }
 
-        wp_send_json_error();
+        $error = $this->getLicenseError();
+        wp_send_json_error(
+            $error instanceof WP_Error ? ['message' => $error->get_error_message()] : null
+        );
     }
 
     /**
