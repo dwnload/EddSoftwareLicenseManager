@@ -18,6 +18,7 @@ use function esc_html;
 use function esc_html__;
 use function esc_html_e;
 use function esc_url;
+use function esc_url_raw;
 use function explode;
 use function get_site_option;
 use function get_site_transient;
@@ -584,7 +585,7 @@ class PluginUpdater implements WpHooksInterface
                 'user-agent' => sprintf(
                     'EddLicenseManager/%s; %s',
                     LicenseManager::VERSION,
-                    esc_url(get_bloginfo('url'))
+                    esc_url_raw(get_bloginfo('url'))
                 ),
             ]
         );
