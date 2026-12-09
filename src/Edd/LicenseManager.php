@@ -18,6 +18,7 @@ use function admin_url;
 use function apply_filters;
 use function array_key_exists;
 use function check_ajax_referer;
+use function current_time;
 use function defined;
 use function dirname;
 use function esc_html__;
