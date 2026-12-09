@@ -1,6 +1,3 @@
-div.EddSoftwareLicenseManager .license-status {
-}
-
 div.EddSoftwareLicenseManager .license-status.active {
     color: #066226;
     text-shadow: 1px 1px 1px rgba(20, 255, 0, 0.1);
@@ -21,7 +18,12 @@ div.EddSoftwareLicenseManager hr {
     visibility: hidden;
 }
 
-img.EddLicenseLoader {
-    padding: 0 0 0 10px;
-    margin: -2px;
+div.EddSoftwareLicenseManager .spinner {
+    float: none;
+    margin: -2px 0 0 10px;
+}
+
+div.EddSoftwareLicenseManager .EddSoftwareLicenseManagerMessage:not(:empty) {
+    display: block;
+    margin-top: 8px;
 }

@@ -71,9 +71,15 @@ abstract class AbstractLicenceManager
      * @param string $class
      * @param string $action
      * @param string $status
+     * @param bool $disabled
      */
-    public function buildSubmitButton(string $plugin_id, string $class, string $action, string $status): void
-    {
+    public function buildSubmitButton(
+        string $plugin_id,
+        string $class,
+        string $action,
+        string $status,
+        bool $disabled = false
+    ): void {
         $text = match ($action) {
             LicenseStatus::LICENSE_DEACTIVATE => $this->getStrings()['deactivate-license'],
             LicenseStatus::LICENSE_CHECK_LICENSE => $this->getStrings()['check-license'],
@@ -82,12 +88,13 @@ abstract class AbstractLicenceManager
         };
 
         printf(
-            '<a id="EddSoftwareLicenseManagerButton_%3$s" class="button %2$s" data-action="%3$s" data-plugin_id="%5$s" data-status="%4$s">%1$s</a>',
+            '<button type="button" class="button %2$s EddSoftwareLicenseManagerButton" data-action="%3$s" data-plugin_id="%5$s" data-status="%4$s"%6$s>%1$s</button>',
             esc_html($text),
             esc_attr($class),
             esc_attr($action),
             esc_attr($status),
-            esc_attr($plugin_id)
+            esc_attr($plugin_id),
+            $disabled ? ' disabled' : ''
         );
     }
 
@@ -105,6 +112,7 @@ abstract class AbstractLicenceManager
             'deactivate-license' => __('Deactivate License', 'edd-software-license-manager'),
             'activate-license' => __('Activate License', 'edd-software-license-manager'),
             'check-license' => __('Check License Status', 'edd-software-license-manager'),
+            'request-failed' => __('Something went wrong. Please try again.', 'edd-software-license-manager'),
             'status-unknown' => __('License status is unknown.', 'edd-software-license-manager'),
             'renew' => __('Renew?', 'edd-software-license-manager'),
             'unlimited' => __('unlimited', 'edd-software-license-manager'),
@@ -124,7 +132,7 @@ abstract class AbstractLicenceManager
                 'edd-software-license-manager'
             ),
             'update-available' => __(
-                '<strong>%1$s %2$s</strong> is available. <a href="%3$s" class="thickbox" title="%4s">Check out what\'s new</a> or <a href="%5$s"%6$s>update now</a>.',
+                '<strong>%1$s %2$s</strong> is available. <a href="%3$s" class="thickbox" title="%4$s">Check out what\'s new</a> or <a href="%5$s"%6$s>update now</a>.',
                 'edd-software-license-manager'
             ),
         ];
@@ -242,7 +250,7 @@ abstract class AbstractLicenceManager
 
         $response = $this->getCheckLicense($api_params);
 
-        // If response doesn't include license data, return
+        // If response doesn't include license data, return.
         if (!$response->isValidResponse()) {
             return $this->getStrings()['license-status-unknown'];
         }

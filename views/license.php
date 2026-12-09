@@ -51,9 +51,10 @@ echo '&nbsp;&nbsp;';
 
 $this->buildSubmitButton(
     $plugin_id,
-    $active_or_valid ? 'button-primary' : 'button-secondary disabled',
+    $active_or_valid ? 'button-primary' : 'button-secondary',
     $license_status === LicenseStatus::LICENSE_DEACTIVATED ? LicenseStatus::LICENSE_ACTIVATE : LicenseStatus::LICENSE_DEACTIVATE,
     $license_status,
+    disabled: !$active_or_valid
 );
 
 if (!$active_or_valid || $is_expired) {
@@ -65,6 +66,7 @@ if (!$active_or_valid || $is_expired) {
         $license_status
     );
 }
+echo '<span class="EddSoftwareLicenseManagerMessage" role="status"></span>';
 echo '</div>';
 
 return ob_get_clean();

@@ -12,6 +12,8 @@ use Dwnload\WpSettingsApi\Settings\FieldTypes;
 use Dwnload\WpSettingsApi\Settings\SectionManager;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Plugin\HooksTrait;
+use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestInterface;
+use TheFrosty\WpUtilities\Plugin\HttpFoundationRequestTrait;
 use TheFrosty\WpUtilities\Plugin\WpHooksInterface;
 use WP_Http;
 use function __;
@@ -25,6 +27,7 @@ use function dirname;
 use function esc_html__;
 use function plugin_basename;
 use function plugins_url;
+use function preg_match;
 use function sanitize_key;
 use function sanitize_text_field;
 use function sprintf;
@@ -46,15 +49,16 @@ use const WEEK_IN_SECONDS;
  * Class LicenseManager
  * @package Dwnload\EddSoftwareLicenseManager\Edd
  */
-class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
+class LicenseManager extends AbstractLicenceManager implements HttpFoundationRequestInterface, WpHooksInterface
 {
 
-    use HooksTrait;
+    use HooksTrait, HttpFoundationRequestTrait;
 
     public const string AJAX_ACTION = self::class;
     public const string CAPABILITY = 'manage_options';
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
+    public const string LICENSE_KEY_PATTERN = '^[a-fA-F0-9]{32}$';
     public const string VERSION = '3.0.0';
 
     public function addHooks(): void
@@ -101,7 +105,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
                     SettingField::TYPE => FieldTypes::FIELD_TYPE_TEXT,
                     SettingField::DESC => include dirname(__DIR__, 2) . '/views/license.php',
                     SettingField::ATTRIBUTES => [
-                        'pattern' => '^[a-fA-F0-9]{32}$',
+                        'pattern' => self::LICENSE_KEY_PATTERN,
                     ],
                     SettingField::SECTION_ID => $section_id,
                 ]
@@ -138,14 +142,15 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
         wp_enqueue_script(
             self::HANDLE,
             $get_src('assets/js/licensemanager.js'),
-            ['jquery'],
+            [],
             self::VERSION,
             true
         );
         wp_localize_script(self::HANDLE, 'EddLicenseManager', [
             'action' => sanitize_key(self::AJAX_ACTION),
+            'ajaxUrl' => admin_url('admin-ajax.php'),
+            'error' => $this->getStrings()['request-failed'],
             'nonce' => wp_create_nonce(plugin_basename(__FILE__) . self::AJAX_ACTION . '-nonce'),
-            'loading' => admin_url('/images/spinner-2x.gif'),
         ]);
     }
 
@@ -154,7 +159,10 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
      */
     protected function licenseAjax(): void
     {
-        $plugin_id = sanitize_text_field(wp_unslash($_POST['plugin_id'] ?? ''));
+        // Set from globals when this instance wasn't registered through PluginInterface::add().
+        $this->setRequest();
+        $request = $this->getRequest()->request;
+        $plugin_id = sanitize_text_field(wp_unslash($request->getString('plugin_id')));
 
         // Every instance shares this AJAX action; only the instance that owns the plugin should respond.
         if ($plugin_id !== $this->parent->getSlug()) {
@@ -167,12 +175,16 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
             wp_send_json_error(null, WP_Http::FORBIDDEN);
         }
 
-        if (empty($_POST['license_key']) || empty($_POST['plugin_action'])) {
+        $license_key = sanitize_text_field(wp_unslash($request->getString('license_key')));
+        $plugin_action = sanitize_text_field(wp_unslash($request->getString('plugin_action')));
+
+        if (
+            $license_key === '' ||
+            $plugin_action === '' ||
+            preg_match('#' . self::LICENSE_KEY_PATTERN . '#', $license_key) !== 1
+        ) {
             wp_send_json_error(null, WP_Http::BAD_REQUEST);
         }
-
-        $license_key = sanitize_text_field(wp_unslash($_POST['license_key']));
-        $plugin_action = sanitize_text_field(wp_unslash($_POST['plugin_action']));
 
         switch ($plugin_action) {
             case LicenseStatus::LICENSE_ACTIVATE:
@@ -234,6 +246,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
 
     /**
      * Cron callback.
+     * @param string $plugin_id
      */
     protected function cron(string $plugin_id): void
     {
