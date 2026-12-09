@@ -106,6 +106,7 @@ abstract class AbstractLicenceManager
             'unlimited' => __('unlimited', 'edd-software-license-manager'),
             'license-key-is-active' => __('License key is active.', 'edd-software-license-manager'),
             'expires%s' => __('Expires %s.', 'edd-software-license-manager'),
+            'never-lifetime' => __('Never (lifetime)', 'edd-software-license-manager'),
             '%1$s/%2$-sites' => __('You have %1$s / %2$s sites activated.', 'edd-software-license-manager'),
             'license-key-expired-%s' => __('License key expired %s.', 'edd-software-license-manager'),
             'license-key-expired' => __('License key has expired.', 'edd-software-license-manager'),
@@ -242,7 +243,10 @@ abstract class AbstractLicenceManager
             return $this->getStrings()['license-status-unknown'];
         }
 
-        $expires = date_i18n(get_option('date_format'), strtotime($response->getExpires()));
+        $is_lifetime = $response->getExpires() === LicenseStatus::LICENSE_LIFETIME;
+        $expires = $is_lifetime ?
+            $this->getStrings()['never-lifetime'] :
+            date_i18n(get_option('date_format'), (int)strtotime($response->getExpires()));
         $renew_link = sprintf(
             '<a href="%1$s" target="_blank">%2$s</a>',
             esc_url($this->getRenewalUrl($license, $this->pluginData->getItemId())),

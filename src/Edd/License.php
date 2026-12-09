@@ -87,7 +87,12 @@ class License
     public static function isExpired(string $plugin_id): bool
     {
         $expires = self::getLicenseExpires($plugin_id);
-        return !empty($expires) && (time() - strtotime($expires)) > MINUTE_IN_SECONDS;
+        if (empty($expires) || $expires === LicenseStatus::LICENSE_LIFETIME) {
+            return false;
+        }
+
+        $timestamp = strtotime($expires);
+        return $timestamp !== false && (time() - $timestamp) > MINUTE_IN_SECONDS;
     }
 
     /**
