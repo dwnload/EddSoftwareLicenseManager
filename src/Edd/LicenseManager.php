@@ -27,6 +27,7 @@ use function dirname;
 use function esc_html__;
 use function plugin_basename;
 use function plugins_url;
+use function preg_match;
 use function sanitize_key;
 use function sanitize_text_field;
 use function sprintf;
@@ -57,6 +58,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
     public const string CAPABILITY = 'manage_options';
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
+    public const string LICENSE_KEY_PATTERN = '^[a-fA-F0-9]{32}$';
     public const string VERSION = '3.0.0';
 
     public function addHooks(): void
@@ -103,7 +105,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
                     SettingField::TYPE => FieldTypes::FIELD_TYPE_TEXT,
                     SettingField::DESC => include dirname(__DIR__, 2) . '/views/license.php',
                     SettingField::ATTRIBUTES => [
-                        'pattern' => '^[a-fA-F0-9]{32}$',
+                        'pattern' => self::LICENSE_KEY_PATTERN,
                     ],
                     SettingField::SECTION_ID => $section_id,
                 ]
@@ -176,7 +178,11 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
         $license_key = sanitize_text_field(wp_unslash($request->getString('license_key')));
         $plugin_action = sanitize_text_field(wp_unslash($request->getString('plugin_action')));
 
-        if ($license_key === '' || $plugin_action === '') {
+        if (
+            $license_key === '' ||
+            $plugin_action === '' ||
+            preg_match('#' . self::LICENSE_KEY_PATTERN . '#', $license_key) !== 1
+        ) {
             wp_send_json_error(null, WP_Http::BAD_REQUEST);
         }
 

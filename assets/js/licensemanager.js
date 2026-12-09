@@ -29,6 +29,11 @@
       return
     }
 
+    // The button doesn't submit the form, so run the field's constraint validation (e.g. `pattern`) ourselves.
+    if (!input.reportValidity()) {
+      return
+    }
+
     const spinner = document.createElement('span')
     spinner.className = 'spinner is-active'
     button.disabled = true
