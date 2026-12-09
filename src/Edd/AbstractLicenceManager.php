@@ -19,6 +19,8 @@ use function __;
 use function add_query_arg;
 use function date_i18n;
 use function delete_transient;
+use function esc_attr;
+use function esc_html;
 use function esc_url;
 use function esc_url_raw;
 use function get_option;
@@ -80,11 +82,11 @@ abstract class AbstractLicenceManager
 
         printf(
             '<a id="EddSoftwareLicenseManagerButton_%3$s" class="button %2$s" data-action="%3$s" data-plugin_id="%5$s" data-status="%4$s">%1$s</a>',
-            $text,
-            $class,
-            $action,
-            $status,
-            $plugin_id
+            esc_html($text),
+            esc_attr($class),
+            esc_attr($action),
+            esc_attr($status),
+            esc_attr($plugin_id)
         );
     }
 
