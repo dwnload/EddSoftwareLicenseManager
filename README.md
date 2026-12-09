@@ -4,8 +4,6 @@
 [![Latest Stable Version](https://img.shields.io/packagist/v/dwnload/edd-software-license-manager.svg)](https://packagist.org/packages/dwnload/edd-software-license-manager)
 [![Total Downloads](https://img.shields.io/packagist/dt/dwnload/edd-software-license-manager.svg)](https://packagist.org/packages/dwnload/edd-software-license-manager)
 [![License](https://img.shields.io/packagist/l/dwnload/edd-software-license-manager.svg)](https://packagist.org/packages/dwnload/edd-software-license-manager)
-![Build Status](https://github.com/dwnload/WpSettingsApi/actions/workflows/main.yml/badge.svg)
-[![codecov](https://codecov.io/gh/dwnload/WpSettingsApi//branch/develop/graph/badge.svg)](https://codecov.io/gh/dwnload/WpSettingsApi/)
 
 A PHP class abstraction for managing WordPress plugin licenses and auto-updates that are sold on an Easy Digital Downloads store.
 
@@ -29,16 +27,22 @@ Or run:
 
 ```php
 use Dwnload\EddSoftwareLicenseManager\Edd\License;
+use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
+use Dwnload\EddSoftwareLicenseManager\Edd\PluginUpdater;
+use TheFrosty\WpUtilities\Plugin\PluginFactory;
+
+$plugin = PluginFactory::create('my-plugin-slug');
 $data = [
     'api_url' => 'https://frosty.media/',
-    'license' => License::getLicenseKey($plugin_id),
+    'license' => License::getLicenseKey($plugin->getSlug()),
     'item_name' => 'Custom Login Style Pack #1', // Name of this plugin (matching your EDD Download title).
     'author' => 'Frosty Media',
-    'item_id' => (int),
+    'item_id' => 123, // The EDD Download ID.
     'version' => '1.0.0',
 ];
-\TheFrosty\WpUtilities\Plugin\Plugin $plugin
-    ->add(new Edd\LicenseManager($plugin, $data))
-    ->add(new Edd\PluginUpdater($data['api_url'], __FILE__, $data))
-->initialize();
+
+$plugin
+    ->add(new LicenseManager($plugin, $data))
+    ->add(new PluginUpdater($data['api_url'], __FILE__, $data))
+    ->initialize();
 ```
