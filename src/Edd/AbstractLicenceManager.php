@@ -303,7 +303,11 @@ abstract class AbstractLicenceManager
             $this->getStrings()['unlimited'] :
             $response->getLicenseLimit();
 
-        if (strcasecmp($response->getLicense(), LicenseStatus::LICENSE_ACTIVE) === 0) {
+        // EDD's check_license reports an active license as `valid`.
+        if (
+            strcasecmp($response->getLicense(), LicenseStatus::LICENSE_VALID) === 0 ||
+            strcasecmp($response->getLicense(), LicenseStatus::LICENSE_ACTIVE) === 0
+        ) {
             $message = $this->getStrings()['license-key-is-active'] . ' ';
             $message .= sprintf($this->getStrings()['expires%s'], $expires) . ' ';
             $message .= sprintf(

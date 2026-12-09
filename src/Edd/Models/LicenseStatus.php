@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Dwnload\EddSoftwareLicenseManager\Edd\Models;
 
 use TheFrosty\WpUtilities\Models\BaseModel;
+use function is_string;
+use function trim;
 
 /**
  * Class LicenseStatus
@@ -141,11 +143,12 @@ abstract class LicenseStatus extends BaseModel
     }
 
     /**
-     * @param string $expires
+     * EDD sends `false` instead of a date for some failed responses.
+     * @param string|bool $expires
      */
-    protected function setExpires(string $expires): void
+    protected function setExpires(string|bool $expires): void
     {
-        $this->expires = $expires;
+        $this->expires = is_string($expires) ? $expires : '';
     }
 
     /**
@@ -157,11 +160,11 @@ abstract class LicenseStatus extends BaseModel
     }
 
     /**
-     * @param int $payment_id
+     * @param int|string $payment_id
      */
-    protected function setPaymentId(int $payment_id): void
+    protected function setPaymentId(int|string $payment_id): void
     {
-        $this->payment_id = $payment_id;
+        $this->payment_id = (int)$payment_id;
     }
 
     /**
