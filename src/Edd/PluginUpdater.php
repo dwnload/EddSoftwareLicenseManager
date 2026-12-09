@@ -69,7 +69,7 @@ class PluginUpdater implements WpHooksInterface
     use HooksTrait;
 
     private string $api_url;
-    private ?array $api_data;
+    private array $api_data;
     private string $plugin_file;
     private string $name;
     private string $slug;
@@ -89,12 +89,12 @@ class PluginUpdater implements WpHooksInterface
         global $edd_plugin_data;
 
         $this->api_url = trailingslashit($api_url);
-        $this->api_data = $api_data;
+        $this->api_data = $api_data ?? [];
         $this->plugin_file = $plugin_file;
         $this->name = plugin_basename($plugin_file);
         $this->slug = basename($plugin_file, '.php');
-        $this->version = $api_data['version'];
-        $this->wp_override = isset($api_data['wp_override']) && $api_data['wp_override'];
+        $this->version = (string)($this->api_data['version'] ?? '');
+        $this->wp_override = !empty($this->api_data['wp_override']);
         $this->beta = !empty($this->api_data['beta']);
         $this->failed_request_cache_key = 'edd_sl_failed_http_' . md5($this->api_url);
 
@@ -555,7 +555,7 @@ class PluginUpdater implements WpHooksInterface
             'item_id' => $this->api_data['item_id'] ?? false,
             'version' => $this->api_data['version'] ?? false,
             'slug' => $this->slug,
-            'author' => $this->api_data['author'],
+            'author' => $this->api_data['author'] ?? '',
             'url' => home_url(),
             'beta' => $this->beta,
             'php_version' => PHP_VERSION,
@@ -667,7 +667,7 @@ class PluginUpdater implements WpHooksInterface
         update_option($cache_key, $data, 'no');
 
         // Delete the duplicate option
-        delete_option('edd_api_request_' . md5(serialize($this->slug . $this->api_data['license'] . $this->beta)));
+        delete_option('edd_api_request_' . md5(serialize($this->slug . ($this->api_data['license'] ?? '') . $this->beta)));
     }
 
     /**
@@ -685,7 +685,7 @@ class PluginUpdater implements WpHooksInterface
      */
     private function getCacheKey(): string
     {
-        $string = $this->slug . $this->api_data['license'] . $this->beta;
+        $string = $this->slug . ($this->api_data['license'] ?? '') . $this->beta;
 
         return 'edd_sl_' . md5(serialize($string));
     }
