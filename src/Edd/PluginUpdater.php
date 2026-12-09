@@ -70,7 +70,6 @@ class PluginUpdater implements WpHooksInterface
 
     private string $api_url;
     private array $api_data;
-    private string $plugin_file;
     private string $name;
     private string $slug;
     private string $version;
@@ -84,15 +83,14 @@ class PluginUpdater implements WpHooksInterface
      * @param string $plugin_file Path to the plugin file.
      * @param array|null $api_data Optional data to send with API calls.
      */
-    public function __construct(string $api_url, string $plugin_file, ?array $api_data = null)
+    public function __construct(string $api_url, private readonly string $plugin_file, ?array $api_data = null)
     {
         global $edd_plugin_data;
 
         $this->api_url = trailingslashit($api_url);
         $this->api_data = $api_data ?? [];
-        $this->plugin_file = $plugin_file;
-        $this->name = plugin_basename($plugin_file);
-        $this->slug = basename($plugin_file, '.php');
+        $this->name = plugin_basename($this->plugin_file);
+        $this->slug = basename($this->plugin_file, '.php');
         $this->version = (string)($this->api_data['version'] ?? '');
         $this->wp_override = !empty($this->api_data['wp_override']);
         $this->beta = !empty($this->api_data['beta']);
@@ -214,9 +212,7 @@ class PluginUpdater implements WpHooksInterface
             $result->contributors = $this->convertObjectToArray($result->contributors);
         }
 
-        if (!isset($result->plugin)) {
-            $result->plugin = $this->name;
-        }
+        $result->plugin ??= $this->name;
 
         return $result;
     }
@@ -224,7 +220,7 @@ class PluginUpdater implements WpHooksInterface
     /**
      * Show the update notification on multisite subsites.
      * @param string $file
-     * @param array $plugin
+     * @param array<string, mixed> $plugin
      */
     protected function showUpdateNotification(string $file, array $plugin): void
     {
@@ -264,7 +260,7 @@ class PluginUpdater implements WpHooksInterface
             '<tr class="plugin-update-tr %3$s" id="%1$s-update" data-slug="%1$s" data-plugin="%2$s">',
             $this->slug,
             $file,
-            in_array($this->name, $this->getActivePlugins(), true) ? 'active' : 'inactive'
+            in_array($this->name, $this->getActivePlugins(), strict: true) ? 'active' : 'inactive'
         );
 
         echo '<td colspan="3" class="plugin-update colspanchange">';
@@ -480,7 +476,7 @@ class PluginUpdater implements WpHooksInterface
      * Calls the API and, if successful, returns the object delivered by the API.
      *
      * @param string $action The requested action.
-     * @param array $data Parameters for the API action.
+     * @param array<string, mixed> $data Parameters for the API action.
      * @return object|bool
      */
     private function apiRequest(string $action, array $data): object|bool
@@ -566,8 +562,8 @@ class PluginUpdater implements WpHooksInterface
          * Filters the parameters sent in the API request.
          *
          * @param array $api_params The array of data sent in the request.
-         * @param array $this ->api_data    The array of data set up in the class constructor.
-         * @param string $this ->plugin_file The full path and filename of the file.
+         * @param array $api_data    The array of data set up in the class constructor.
+         * @param string $plugin_file The full path and filename of the file.
          */
         $api_params = apply_filters(
             'edd_sl_plugin_updater_api_params',
