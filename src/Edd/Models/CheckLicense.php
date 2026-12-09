@@ -11,9 +11,6 @@ namespace Dwnload\EddSoftwareLicenseManager\Edd\Models;
 class CheckLicense extends LicenseStatus
 {
 
-    /** @var  bool $success */
-    private bool $success = false;
-
     /** @var  string $checksum */
     private string $checksum = '';
 
@@ -25,22 +22,6 @@ class CheckLicense extends LicenseStatus
 
     /** @var  int|string $activations_left */
     private int|string $activations_left = 0;
-
-    /**
-     * @param bool $success
-     */
-    public function setSuccess(bool $success): void
-    {
-        $this->success = $success;
-    }
-
-    /**
-     * @return bool
-     */
-    public function getSuccess(): bool
-    {
-        return $this->success;
-    }
 
     /**
      * @param string $checksum
