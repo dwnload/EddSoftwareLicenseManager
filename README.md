@@ -14,7 +14,7 @@ To install this package, edit your `composer.json` file:
 ```json
 {
     "require": {
-        "dwnload/edd-software-license-manager": "^2.3"
+        "dwnload/edd-software-license-manager": "^3.0"
     }
 }
 ```

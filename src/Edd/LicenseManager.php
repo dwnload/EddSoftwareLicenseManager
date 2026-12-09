@@ -19,7 +19,6 @@ use function admin_url;
 use function apply_filters;
 use function array_key_exists;
 use function check_ajax_referer;
-use function current_time;
 use function current_user_can;
 use function defined;
 use function dirname;
@@ -56,7 +55,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
     public const string CAPABILITY = 'manage_options';
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
-    public const string VERSION = '2.3.3';
+    public const string VERSION = '3.0.0';
 
     public function addHooks(): void
     {
