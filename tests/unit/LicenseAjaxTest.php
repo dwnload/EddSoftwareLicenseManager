@@ -15,7 +15,10 @@ use Symfony\Component\HttpFoundation\Request;
 use WP_Ajax_UnitTestCase;
 use WPAjaxDieContinueException;
 use WPAjaxDieStopException;
+use function do_action;
 use function json_decode;
+use function ob_get_clean;
+use function ob_start;
 use function plugin_basename;
 use function sanitize_key;
 use function sprintf;
@@ -214,10 +217,18 @@ class LicenseAjaxTest extends WP_Ajax_UnitTestCase
         ];
         $this->manager->setRequest(new Request(request: $_POST));
 
+        $action = sanitize_key(LicenseManager::AJAX_ACTION);
+        $_POST['action'] = $action;
+        $_REQUEST = $_POST;
+
+        // Like _handleAjax(), without its do_action('admin_init'): core's admin_init callbacks send headers, and
+        // PHPUnit has already sent output, so they'd raise "headers already sent" warnings unrelated to this handler.
+        ob_start();
         try {
-            $this->_handleAjax(sanitize_key(LicenseManager::AJAX_ACTION));
+            do_action('wp_ajax_' . $action);
+            $this->_last_response .= ob_get_clean();
         } catch (WPAjaxDieContinueException) {
-            // wp_send_json_*() ends the request this way.
+            // wp_send_json_*() ends the request this way; the die handler has already captured the output.
         }
 
         return $this->_last_response === '' ? null : json_decode($this->_last_response, true);
