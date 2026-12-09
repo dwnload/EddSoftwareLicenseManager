@@ -92,7 +92,7 @@ abstract class AbstractLicenceManager
 
     /**
      * Get an array of translation strings.
-     * @return array
+     * @return array<string, mixed>
      */
     public function getStrings(): array
     {
@@ -304,7 +304,7 @@ abstract class AbstractLicenceManager
 
     /**
      * Get ActivateLicense object,
-     * @param array $api_params
+     * @param array<string, mixed> $api_params
      * @return ActivateLicense
      */
     private function getActivateLicense(array $api_params): ActivateLicense
@@ -314,7 +314,7 @@ abstract class AbstractLicenceManager
 
     /**
      * Get DeactivateLicense object,
-     * @param array $api_params
+     * @param array<string, mixed> $api_params
      * @return DeactivateLicense
      */
     private function getDeactivateLicense(array $api_params): DeactivateLicense
@@ -324,7 +324,7 @@ abstract class AbstractLicenceManager
 
     /**
      * Get CheckLicense object,
-     * @param array $api_params
+     * @param array<string, mixed> $api_params
      * @return CheckLicense
      */
     private function getCheckLicense(array $api_params): CheckLicense
@@ -334,7 +334,7 @@ abstract class AbstractLicenceManager
 
     /**
      * Makes a call to the API.
-     * @param array $api_params to be used for wp_remote_get.
+     * @param array<string, mixed> $api_params to be used for wp_remote_get.
      * @return array $response decoded JSON response.
      */
     private function getApiResponse(array $api_params): array
@@ -351,16 +351,17 @@ abstract class AbstractLicenceManager
         ];
         $args = (array)apply_filters('dwnload_api_remote_post_args', []);
         $args = wp_parse_args($args, $defaults);
+
         $response = wp_remote_post(esc_url_raw($this->pluginData->getApiUrl()), $args);
 
         // Make sure the response came back okay.
         $code = wp_remote_retrieve_response_code($response);
-        if (is_wp_error($response) || is_wp_error($code) || $code !== 200) {
+        if (is_wp_error($response) || is_wp_error($code) || $code !== \WP_Http::OK) {
             return [];
         }
 
         try {
-            return json_decode(wp_remote_retrieve_body($response), true, 512, JSON_THROW_ON_ERROR);
+            return json_decode(wp_remote_retrieve_body($response), associative: true, flags: JSON_THROW_ON_ERROR);
         } catch (Throwable) {
             return [];
         }

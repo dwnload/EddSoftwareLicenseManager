@@ -51,7 +51,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
 
     use HooksTrait;
 
-    public const string AJAX_ACTION = __CLASS__;
+    public const string AJAX_ACTION = self::class;
     public const string CAPABILITY = 'manage_options';
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
@@ -196,7 +196,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
                 }
                 break;
             case LicenseStatus::LICENSE_CHECK_LICENSE:
-                $response = $this->checkLicense($license_key, $plugin_id, true);
+                $response = $this->checkLicense($license_key, $plugin_id, update_option: true);
                 wp_send_json_success($response);
                 break;
         }
@@ -217,7 +217,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
 
     /**
      * Registers a new cron schedule "weekly" if it doesn't exist.
-     * @param array $schedules
+     * @param array<string, mixed> $schedules
      * @return array
      */
     protected function maybeAddSchedule(array $schedules = []): array
@@ -247,6 +247,6 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
             return;
         }
         $license_key = $data[$plugin_id]['license'];
-        $this->checkLicense($license_key, $plugin_id, true);
+        $this->checkLicense($license_key, $plugin_id, update_option: true);
     }
 }

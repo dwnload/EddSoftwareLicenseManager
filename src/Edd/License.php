@@ -76,7 +76,7 @@ class License
     public static function isActiveValid(string $plugin_id): bool
     {
         $status = self::getLicenseStatus($plugin_id);
-        return in_array($status, [LicenseStatus::LICENSE_ACTIVE, LicenseStatus::LICENSE_VALID], true);
+        return in_array($status, [LicenseStatus::LICENSE_ACTIVE, LicenseStatus::LICENSE_VALID], strict: true);
     }
 
     /**
