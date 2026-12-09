@@ -15,6 +15,7 @@ use Dwnload\WpSettingsApi\WpSettingsApi;
 use TheFrosty\WpUtilities\Api\TransientsTrait;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use Throwable;
+use WP_Http;
 use function __;
 use function add_query_arg;
 use function date_i18n;
@@ -356,7 +357,7 @@ abstract class AbstractLicenceManager
 
         // Make sure the response came back okay.
         $code = wp_remote_retrieve_response_code($response);
-        if (is_wp_error($response) || is_wp_error($code) || $code !== \WP_Http::OK) {
+        if (is_wp_error($response) || is_wp_error($code) || $code !== WP_Http::OK) {
             return [];
         }
 

@@ -476,7 +476,7 @@ class PluginUpdater implements WpHooksInterface
      * Calls the API and, if successful, returns the object delivered by the API.
      *
      * @param string $action The requested action.
-     * @param array<string, bool>|array<string, mixed>|array<string, string> $data Parameters for the API action.
+     * @param array<string, mixed> $data Parameters for the API action.
      * @return object|bool
      */
     private function apiRequest(string $action, array $data): object|bool
@@ -562,8 +562,8 @@ class PluginUpdater implements WpHooksInterface
          * Filters the parameters sent in the API request.
          *
          * @param array $api_params The array of data sent in the request.
-         * @param array $this ->api_data    The array of data set up in the class constructor.
-         * @param string $this ->plugin_file The full path and filename of the file.
+         * @param array $api_data    The array of data set up in the class constructor.
+         * @param string $plugin_file The full path and filename of the file.
          */
         $api_params = apply_filters(
             'edd_sl_plugin_updater_api_params',

@@ -218,7 +218,7 @@ class LicenseManager extends AbstractLicenceManager implements WpHooksInterface
     /**
      * Registers a new cron schedule "weekly" if it doesn't exist.
      * @param array<string, mixed> $schedules
-     * @return array
+     * @return array<string, mixed>
      */
     protected function maybeAddSchedule(array $schedules = []): array
     {
