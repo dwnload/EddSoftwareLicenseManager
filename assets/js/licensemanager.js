@@ -27,18 +27,20 @@
           $('<img class="EddLicenseLoader" src="' + EddLicenseManager.loading + '" height="16" width="16">').insertAfter($this)
         },
         success: function (response) {
-          $('img[class="EddLicenseLoader"]').remove()
           if (typeof response.success !== 'undefined' && response.success) {
             if ($this.data('action') === 'check_license') {
-              $('.EddSoftwareLicenseManager').next().html(response.data)
+              $this.closest('.EddSoftwareLicenseManager').next().html(response.data)
               return
             }
             $('input#submit').trigger('click')
           }
         },
-        fail: function (response) {
-          $this.attr('disabled', false)
-          window.alert(response)
+        error: function (jqXHR, textStatus, errorThrown) {
+          window.alert(errorThrown || textStatus)
+        },
+        complete: function () {
+          $this.next('img.EddLicenseLoader').remove()
+          $this.removeAttr('disabled')
         }
       })
     })
