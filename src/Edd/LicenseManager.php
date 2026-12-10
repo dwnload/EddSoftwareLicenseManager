@@ -60,7 +60,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
     public const string LICENSE_KEY_PATTERN = '^[a-fA-F0-9]{32}$';
-    public const string VERSION = '3.0.0';
+    public const string VERSION = '3.0.1';
 
     public function addHooks(): void
     {
