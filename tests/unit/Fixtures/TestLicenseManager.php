@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Dwnload\Tests\EddSoftwareLicenseManager\Fixtures;
 
 use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
+use Dwnload\WpSettingsApi\Settings\FieldManager;
+use Dwnload\WpSettingsApi\Settings\SectionManager;
+use Dwnload\WpSettingsApi\WpSettingsApi;
 use WP_Error;
 
 /**
@@ -65,6 +68,20 @@ final class TestLicenseManager extends LicenseManager
     public function runCron(string $plugin_id): void
     {
         $this->cron($plugin_id);
+    }
+
+    /**
+     * Run the WpSettingsApi init callback that registers the license section and field.
+     * @param SectionManager $section_manager
+     * @param FieldManager $field_manager
+     * @param WpSettingsApi $wp_settings_api
+     */
+    public function runInit(
+        SectionManager $section_manager,
+        FieldManager $field_manager,
+        WpSettingsApi $wp_settings_api
+    ): void {
+        $this->init($section_manager, $field_manager, $wp_settings_api);
     }
 
     /**

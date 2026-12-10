@@ -60,6 +60,23 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
     public const string LICENSE_KEY_PATTERN = '^[a-fA-F0-9]{32}$';
+
+    /**
+     * Attributes that keep browsers and password managers from autofilling the license key field.
+     * Each password manager has its own opt-out: 1Password `data-1p-ignore`, Bitwarden `data-bwignore`,
+     * Dashlane `data-form-type="other"`, LastPass `data-lpignore="true"` (must be "true") and Proton Pass
+     * `data-protonpass-ignore`.
+     * @var array<string, string>
+     */
+    public const array AUTOFILL_IGNORE_ATTRIBUTES = [
+        'autocomplete' => 'off',
+        'data-1p-ignore' => 'true',
+        'data-bwignore' => 'true',
+        'data-form-type' => 'other',
+        'data-lpignore' => 'true',
+        'data-protonpass-ignore' => 'true',
+        'spellcheck' => 'false',
+    ];
     public const string VERSION = '3.0.1';
 
     public function addHooks(): void
@@ -107,6 +124,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
                     SettingField::DESC => include dirname(__DIR__, 2) . '/views/license.php',
                     SettingField::ATTRIBUTES => [
                         'pattern' => self::LICENSE_KEY_PATTERN,
+                        ...self::AUTOFILL_IGNORE_ATTRIBUTES,
                     ],
                     SettingField::SECTION_ID => $section_id,
                 ]
