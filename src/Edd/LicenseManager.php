@@ -81,7 +81,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
         'data-protonpass-ignore' => 'true',
         'spellcheck' => 'false',
     ];
-    public const string VERSION = '3.0.1';
+    public const string VERSION = '3.0.2';
 
     public function addHooks(): void
     {

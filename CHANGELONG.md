@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 3.0.2 - 2026-12-09
+### Fixed
+- Removing (or replacing) a license key and saving the settings left the old license status and expiry behind. They're now cleared when the saved key no longer matches the stored license (#86).
+- Browsers and password managers (1Password, Bitwarden, Dashlane, LastPass, Proton Pass) no longer try to autofill or save the license key field (#85).
+
+### Added
+- "Clear License" button, shown when there's stored license data. It deletes the stored key, status and expiry (without deactivating on the store) and empties the field (#86).
+- `License::deleteLicense()`, `AbstractLicenceManager::clearLicense()`, `LicenseStatus::LICENSE_CLEAR`, `LicenseManager::SETTINGS_SECTION_ID` and `LicenseManager::AUTOFILL_IGNORE_ATTRIBUTES` (#85, #86).
+
 ## 3.0.1 - 2026-12-09
 ### Fixed
 - A failed activation (e.g. a valid key for another product, or an expired key) was saved as the license, with that key's expiry date and status. Failed activations and deactivations are no longer stored, and the reason is shown instead (#81).
