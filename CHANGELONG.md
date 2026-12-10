@@ -4,6 +4,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
+## 3.0.1 - 2026-12-09
+### Fixed
+- A failed activation (e.g. a valid key for another product, or an expired key) was saved as the license, with that key's expiry date and status. Failed activations and deactivations are no longer stored, and the reason is shown instead (#81).
+- "Check License Status" no longer overwrites the stored license's status and expiry when checking a different key (#81).
+- "Check License Status" reported a `valid` license as "License status is unknown." (#82).
+- `expires: false` and numeric strings in EDD responses no longer cause a fatal error (#82).
+- The license key field's `pattern` is now validated before sending, and in the AJAX handler (#80).
+- Fix the `%4$s` placeholder in the `update-available` string (#80).
+
+### Updated
+- The license script no longer uses jQuery (#80).
+- License buttons are now `<button>` elements, with a real `disabled` attribute and no duplicate ids. `AbstractLicenceManager::buildSubmitButton()` gains an optional `$disabled` argument (#80).
+- Activating or deactivating no longer saves the settings form. The status updates in place, and leaving the page with an unsaved license key shows a warning (#81).
+- The AJAX handler reads request data through wp-utilities' `HttpFoundationRequestTrait` instead of `$_POST` (#80).
+- Apply Rector rules (#77).
+
+### Added
+- PHPCS ruleset and CI workflow (#77, #78).
+- PHPUnit tests for the license scenarios, against a mocked EDD store (#82).
+
 ## 3.0.0 - 2026-12-09
 ### Updated
 - Bump min PHP version to 8.4.
