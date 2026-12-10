@@ -31,7 +31,8 @@ printf(
 );
 if (!empty($license_expires)) {
     printf(
-        ' &mdash; License Expires: <span class="license-expires">%1$s</span>',
+        ' <span class="EddSoftwareLicenseManagerExpires">' .
+        '&mdash; License Expires: <span class="license-expires">%1$s</span></span>',
         $license_expires === LicenseStatus::LICENSE_LIFETIME ?
             $this->getStrings()['never-lifetime'] :
             date_i18n(get_option('date_format'), strtotime($license_expires))
@@ -63,6 +64,16 @@ if (!$active_or_valid || $is_expired) {
         $plugin_id,
         'button-secondary',
         LicenseStatus::LICENSE_CHECK_LICENSE,
+        $license_status
+    );
+}
+// Only offer to clear when there's stored license data (status, expiry) for this plugin.
+if (!empty(License::getLicenseData()[$plugin_id])) {
+    echo '&nbsp;&nbsp;';
+    $this->buildSubmitButton(
+        $plugin_id,
+        'button-link-delete',
+        LicenseStatus::LICENSE_CLEAR,
         $license_status
     );
 }

@@ -195,6 +195,33 @@ class LicenseAjaxTest extends WP_Ajax_UnitTestCase
         $this->assertSame($stored, $this->getStoredLicense());
     }
 
+    public function testClearRemovesTheStoredLicenseWithoutCallingTheStore(): void
+    {
+        $this->storeLicense(LicenseStatus::LICENSE_EXPIRED, expires: EddResponse::EXPIRES_PAST);
+        $this->mockEddApi(EddResponse::deactivateSuccess());
+
+        // The field may already be empty (or hold anything); clearing doesn't need a valid key.
+        $response = $this->ajax(LicenseStatus::LICENSE_CLEAR, license_key: '');
+
+        $this->assertTrue($response['success']);
+        $this->assertSame($this->manager->getStrings()['license-cleared'], $response['data']['message']);
+        $this->assertSame(LicenseStatus::LICENSE_INACTIVE, $response['data']['status']);
+        $this->assertSame([], $this->getStoredLicense());
+        $this->assertSame([], $this->api_requests);
+    }
+
+    public function testClearRequiresManageOptions(): void
+    {
+        $this->storeLicense();
+        $stored = $this->getStoredLicense();
+        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
+
+        $response = $this->ajax(LicenseStatus::LICENSE_CLEAR);
+
+        $this->assertFalse($response['success']);
+        $this->assertSame($stored, $this->getStoredLicense());
+    }
+
     /**
      * Send a license AJAX request and return the decoded JSON response, or null if nothing answered.
      * @param string $plugin_action

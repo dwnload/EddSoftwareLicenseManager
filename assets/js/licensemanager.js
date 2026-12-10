@@ -6,7 +6,10 @@
   const CONTAINER_SELECTOR = '.EddSoftwareLicenseManager'
   const MESSAGE_SELECTOR = '.EddSoftwareLicenseManagerMessage'
   const STATUS_SELECTOR = '.license-status'
+  const EXPIRES_SELECTOR = '.EddSoftwareLicenseManagerExpires'
+  const WARNING_SELECTOR = '.dashicons-warning'
   const CHECK_LICENSE = 'check_license'
+  const CLEAR = 'clear'
 
   const getInput = (pluginId) => document.querySelector(`input[name$="[${CSS.escape(pluginId)}]"]`)
 
@@ -43,13 +46,24 @@
     const { action, plugin_id: pluginId } = button.dataset
     const input = getInput(pluginId)
 
-    if (!input || input.value.trim() === '') {
+    if (!input) {
       return
     }
 
-    // The button doesn't submit the form, so run the field's constraint validation (e.g. `pattern`) ourselves.
-    if (!input.reportValidity()) {
-      return
+    if (action === CLEAR) {
+      // Clearing removes the stored license data, so make sure it's intended.
+      if (!window.confirm(EddLicenseManager.confirmClear)) {
+        return
+      }
+    } else {
+      if (input.value.trim() === '') {
+        return
+      }
+
+      // The button doesn't submit the form, so run the field's constraint validation (e.g. `pattern`) ourselves.
+      if (!input.reportValidity()) {
+        return
+      }
     }
 
     const spinner = document.createElement('span')
@@ -77,9 +91,17 @@
         return
       }
 
+      if (action === CLEAR) {
+        input.value = ''
+        container?.querySelector(EXPIRES_SELECTOR)?.remove()
+        container?.querySelector(WARNING_SELECTOR)?.remove()
+        button.remove()
+      }
+
       setStatus(container, json.data.status)
-      // Activating or deactivating no longer saves the form; remind the user to save the key themselves.
-      const reminder = action !== CHECK_LICENSE && isDirty() ? ` ${EddLicenseManager.saveChanges}` : ''
+      // These actions don't save the form; remind the user to save the key (or its removal) themselves.
+      const saveReminder = action === CLEAR ? EddLicenseManager.saveChangesClear : EddLicenseManager.saveChanges
+      const reminder = action !== CHECK_LICENSE && isDirty() ? ` ${saveReminder}` : ''
       setMessage(container, `${json.data.message}${reminder}`)
     } catch {
       setMessage(container, EddLicenseManager.error)

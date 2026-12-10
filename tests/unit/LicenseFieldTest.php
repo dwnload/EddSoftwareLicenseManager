@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Dwnload\Tests\EddSoftwareLicenseManager;
 
 use Dwnload\EddSoftwareLicenseManager\Edd\LicenseManager;
+use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
+use Dwnload\Tests\EddSoftwareLicenseManager\Fixtures\EddResponse;
 use Dwnload\Tests\EddSoftwareLicenseManager\Fixtures\LicenseManagerTestTrait;
 use Dwnload\Tests\EddSoftwareLicenseManager\Fixtures\TestLicenseManager;
 use Dwnload\WpSettingsApi\Api\PluginSettings;
@@ -14,6 +16,7 @@ use Dwnload\WpSettingsApi\Settings\SectionManager;
 use Dwnload\WpSettingsApi\WpSettingsApi;
 use WP_UnitTestCase;
 use function end;
+use function sprintf;
 
 /**
  * The license key settings field.
@@ -23,8 +26,6 @@ class LicenseFieldTest extends WP_UnitTestCase
 {
 
     use LicenseManagerTestTrait;
-
-    private const string SECTION_ID = 'edd_license_manager';
 
     private TestLicenseManager $manager;
 
@@ -55,6 +56,15 @@ class LicenseFieldTest extends WP_UnitTestCase
         $this->assertSame('true', $attributes['data-lpignore']);
     }
 
+    public function testClearButtonOnlyShowsWithStoredData(): void
+    {
+        $clear_button = sprintf('data-action="%s"', LicenseStatus::LICENSE_CLEAR);
+        $this->assertStringNotContainsString($clear_button, $this->getLicenseField()->getDescription());
+
+        $this->storeLicense(LicenseStatus::LICENSE_EXPIRED, expires: EddResponse::EXPIRES_PAST);
+        $this->assertStringContainsString($clear_button, $this->getLicenseField()->getDescription());
+    }
+
     /**
      * Register the license field through init() and return it.
      * @return SettingField
@@ -64,7 +74,7 @@ class LicenseFieldTest extends WP_UnitTestCase
         $wp_settings_api = new WpSettingsApi(new PluginSettings(['menu_slug' => self::PLUGIN_SLUG]));
         $this->manager->runInit(new SectionManager($wp_settings_api), new FieldManager(), $wp_settings_api);
 
-        $fields = FieldManager::getFields()[self::SECTION_ID] ?? [];
+        $fields = FieldManager::getFields()[LicenseManager::SETTINGS_SECTION_ID] ?? [];
         $field = end($fields);
         $this->assertInstanceOf(SettingField::class, $field);
         $this->assertSame(self::PLUGIN_SLUG, $field->getName());

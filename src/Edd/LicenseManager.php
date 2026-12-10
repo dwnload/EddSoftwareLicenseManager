@@ -26,6 +26,7 @@ use function current_user_can;
 use function defined;
 use function dirname;
 use function esc_html__;
+use function is_array;
 use function plugin_basename;
 use function plugins_url;
 use function preg_match;
@@ -34,6 +35,7 @@ use function sanitize_text_field;
 use function sprintf;
 use function str_replace;
 use function time;
+use function trim;
 use function wp_create_nonce;
 use function wp_enqueue_script;
 use function wp_enqueue_style;
@@ -60,6 +62,8 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
     public const string LICENSE_KEY_PATTERN = '^[a-fA-F0-9]{32}$';
+    // WpSettingsApi saves the section's fields in an option with this name: [plugin slug => license key].
+    public const string SETTINGS_SECTION_ID = 'edd_license_manager';
 
     /**
      * Attributes that keep browsers and password managers from autofilling the license key field.
@@ -86,6 +90,8 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
         $this->addAction('wp', [$this, 'scheduleEvents']);
         $this->addFilter('cron_schedules', [$this, 'maybeAddSchedule']);
         $this->addAction(self::HOOK_WEEKLY, [$this, 'cron']);
+        $this->addAction('add_option_' . self::SETTINGS_SECTION_ID, [$this, 'addedSettings'], 10, 2);
+        $this->addAction('update_option_' . self::SETTINGS_SECTION_ID, [$this, 'updatedSettings'], 10, 2);
     }
 
     /**
@@ -106,7 +112,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
 
         $section_id = $section_manager->addSection(
             new SettingSection([
-                SettingSection::SECTION_ID => 'edd_license_manager',
+                SettingSection::SECTION_ID => self::SETTINGS_SECTION_ID,
                 SettingSection::SECTION_TITLE => 'License',
             ])
         );
@@ -170,6 +176,8 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
             'ajaxUrl' => admin_url('admin-ajax.php'),
             'error' => $this->getStrings()['request-failed'],
             'saveChanges' => $this->getStrings()['save-changes'],
+            'saveChangesClear' => $this->getStrings()['save-changes-clear'],
+            'confirmClear' => $this->getStrings()['confirm-clear'],
             'nonce' => wp_create_nonce(plugin_basename(__FILE__) . self::AJAX_ACTION . '-nonce'),
         ]);
     }
@@ -197,6 +205,15 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
 
         $license_key = sanitize_text_field(wp_unslash($request->getString('license_key')));
         $plugin_action = sanitize_text_field(wp_unslash($request->getString('plugin_action')));
+
+        // Clearing only removes the stored data, so it doesn't need a (valid) key.
+        if ($plugin_action === LicenseStatus::LICENSE_CLEAR) {
+            $this->clearLicense($plugin_id);
+            wp_send_json_success([
+                'message' => $this->getStrings()['license-cleared'],
+                'status' => License::getLicenseStatus($plugin_id),
+            ]);
+        }
 
         if (
             $license_key === '' ||
@@ -276,6 +293,47 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
         }
 
         return $schedules;
+    }
+
+    /**
+     * The license settings were saved for the first time.
+     * @param string $option
+     * @param mixed $value
+     */
+    protected function addedSettings(string $option, mixed $value): void
+    {
+        $this->syncLicenseData($value);
+    }
+
+    /**
+     * The license settings were saved.
+     * @param mixed $old_value
+     * @param mixed $value
+     */
+    protected function updatedSettings(mixed $old_value, mixed $value): void
+    {
+        $this->syncLicenseData($value);
+    }
+
+    /**
+     * Drop the stored license data (status, expiry) when the saved key no longer matches it, e.g. the key was
+     * removed or replaced. The data only describes the key it was activated or checked with.
+     * @param mixed $settings The saved settings: [plugin slug => license key].
+     */
+    private function syncLicenseData(mixed $settings): void
+    {
+        $plugin_id = $this->parent->getSlug();
+
+        // Every plugin using this package shares the option; only act when this plugin's field was saved.
+        if (!is_array($settings) || !array_key_exists($plugin_id, $settings)) {
+            return;
+        }
+
+        if (trim((string)$settings[$plugin_id]) === License::getLicenseKey($plugin_id)) {
+            return;
+        }
+
+        $this->clearLicense($plugin_id);
     }
 
     /**
