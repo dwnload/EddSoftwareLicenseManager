@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Dwnload\EddSoftwareLicenseManager\Edd;
 
 use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
+use function array_key_exists;
 use function in_array;
 use function sanitize_text_field;
 use function strtotime;
@@ -93,6 +94,24 @@ class License
 
         $timestamp = strtotime($expires);
         return $timestamp !== false && (time() - $timestamp) > MINUTE_IN_SECONDS;
+    }
+
+    /**
+     * Delete the stored license data (key, status and expiry) for a plugin.
+     * @param string $plugin_id The plugin slug.
+     * @return bool Whether there was data to delete.
+     */
+    public static function deleteLicense(string $plugin_id): bool
+    {
+        $data = self::getLicenseData();
+        if (!array_key_exists($plugin_id, $data)) {
+            return false;
+        }
+
+        unset($data[$plugin_id]);
+        self::updateData($data);
+
+        return true;
     }
 
     /**

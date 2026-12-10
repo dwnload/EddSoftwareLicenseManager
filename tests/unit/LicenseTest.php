@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Dwnload\Tests\EddSoftwareLicenseManager;
 
+use Dwnload\EddSoftwareLicenseManager\Edd\AbstractLicenceManager;
 use Dwnload\EddSoftwareLicenseManager\Edd\License;
 use Dwnload\EddSoftwareLicenseManager\Edd\Models\LicenseStatus;
 use Dwnload\Tests\EddSoftwareLicenseManager\Fixtures\EddResponse;
 use Dwnload\Tests\EddSoftwareLicenseManager\Fixtures\LicenseManagerTestTrait;
 use PHPUnit\Framework\Attributes\DataProvider;
 use WP_UnitTestCase;
+use function update_option;
 
 /**
  * Tests for the License helpers that read the stored license data.
@@ -85,5 +87,25 @@ class LicenseTest extends WP_UnitTestCase
         $this->storeLicense($status);
 
         $this->assertSame($expected, License::isActiveValid(self::PLUGIN_SLUG));
+    }
+
+    public function testDeleteLicenseRemovesOnlyThatPlugin(): void
+    {
+        update_option(AbstractLicenceManager::LICENSE_SETTING, [
+            self::PLUGIN_SLUG => ['license' => self::LICENSE_KEY, 'expires' => '', 'status' => 'valid'],
+            'some-other-plugin' => ['license' => self::OTHER_LICENSE_KEY, 'expires' => '', 'status' => 'valid'],
+        ]);
+        License::$data = [];
+
+        $this->assertTrue(License::deleteLicense(self::PLUGIN_SLUG));
+
+        $this->assertSame([], $this->getStoredLicense());
+        $this->assertSame(self::OTHER_LICENSE_KEY, $this->getStoredLicense('some-other-plugin')['license']);
+        $this->assertSame(LicenseStatus::LICENSE_INACTIVE, License::getLicenseStatus(self::PLUGIN_SLUG));
+    }
+
+    public function testDeleteLicenseWithoutData(): void
+    {
+        $this->assertFalse(License::deleteLicense(self::PLUGIN_SLUG));
     }
 }

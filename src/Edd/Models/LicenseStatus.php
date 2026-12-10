@@ -28,6 +28,7 @@ abstract class LicenseStatus extends BaseModel
     public const string LICENSE_LIFETIME = 'lifetime';
     public const string LICENSE_VALID = 'valid';
     public const string LICENSE_CHECK_LICENSE = 'check_license';
+    public const string LICENSE_CLEAR = 'clear';
     public const string LICENSE_SITE_INACTIVE = 'site_inactive';
 
     // Error codes EDD Software Licensing returns in a failed response's `error` field.

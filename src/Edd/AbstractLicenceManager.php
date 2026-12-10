@@ -92,6 +92,7 @@ abstract class AbstractLicenceManager
             LicenseStatus::LICENSE_DEACTIVATE => $this->getStrings()['deactivate-license'],
             LicenseStatus::LICENSE_CHECK_LICENSE => $this->getStrings()['check-license'],
             LicenseStatus::LICENSE_ACTIVATE => $this->getStrings()['activate-license'],
+            LicenseStatus::LICENSE_CLEAR => $this->getStrings()['clear-license'],
             default => 'Unknown',
         };
 
@@ -120,6 +121,12 @@ abstract class AbstractLicenceManager
             'deactivate-license' => __('Deactivate License', 'edd-software-license-manager'),
             'activate-license' => __('Activate License', 'edd-software-license-manager'),
             'check-license' => __('Check License Status', 'edd-software-license-manager'),
+            'clear-license' => __('Clear License', 'edd-software-license-manager'),
+            'license-cleared' => __('License data cleared.', 'edd-software-license-manager'),
+            'confirm-clear' => __(
+                'Clear the saved license data for this plugin? Deactivate the license first to free up its activation.',
+                'edd-software-license-manager'
+            ),
             'request-failed' => __('Something went wrong. Please try again.', 'edd-software-license-manager'),
             'status-unknown' => __('License status is unknown.', 'edd-software-license-manager'),
             'renew' => __('Renew?', 'edd-software-license-manager'),
@@ -154,6 +161,7 @@ abstract class AbstractLicenceManager
                 'edd-software-license-manager'
             ),
             'save-changes' => __('Save changes to keep this license key.', 'edd-software-license-manager'),
+            'save-changes-clear' => __('Save changes to remove the license key.', 'edd-software-license-manager'),
             'update-notice' => __(
                 "Updating this plugin will lose any customizations you have made. 'Cancel' to stop, 'OK' to update.",
                 'edd-software-license-manager'
@@ -346,6 +354,19 @@ abstract class AbstractLicenceManager
         }
 
         return $message;
+    }
+
+    /**
+     * Delete the stored license data (key, status, expiry) and the cached license message for a plugin.
+     * This doesn't deactivate the license on the store.
+     * @param string $plugin_id
+     * @return bool Whether there was data to delete.
+     */
+    protected function clearLicense(string $plugin_id): bool
+    {
+        delete_transient($this->getTransientKey($plugin_id . '_license_message', self::TRANSIENT_PREFIX));
+
+        return License::deleteLicense($plugin_id);
     }
 
     /**
