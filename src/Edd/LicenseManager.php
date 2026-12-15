@@ -62,6 +62,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
     public const string HANDLE = 'license-manager';
     public const string HOOK_WEEKLY = 'edd_license_manager_weekly_scheduled_events';
     public const string LICENSE_KEY_PATTERN = '^[a-fA-F0-9]{32}$';
+
     // WpSettingsApi saves the section's fields in an option with this name: [plugin slug => license key].
     public const string SETTINGS_SECTION_ID = 'edd_license_manager';
 
@@ -70,7 +71,6 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
      * Each password manager has its own opt-out: 1Password `data-1p-ignore`, Bitwarden `data-bwignore`,
      * Dashlane `data-form-type="other"`, LastPass `data-lpignore="true"` (must be "true") and Proton Pass
      * `data-protonpass-ignore`.
-     * @var array<string, string>
      */
     public const array AUTOFILL_IGNORE_ATTRIBUTES = [
         'autocomplete' => 'off',
@@ -117,6 +117,7 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
             ])
         );
 
+        // phpcs:ignore SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable -- Read by the included views/license.php.
         $plugin_id = $this->parent->getSlug();
         $field_manager->addField(
             new SettingField(
@@ -316,6 +317,25 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
     }
 
     /**
+     * Cron callback.
+     * @param string $plugin_id
+     */
+    protected function cron(string $plugin_id): void
+    {
+        // Every instance listens on the same hook; only check the license this instance owns.
+        if ($plugin_id !== $this->parent->getSlug()) {
+            return;
+        }
+
+        $data = License::getLicenseData();
+        if (empty($data[$plugin_id]) || empty($data[$plugin_id]['license'])) {
+            return;
+        }
+        $license_key = $data[$plugin_id]['license'];
+        $this->checkLicense($license_key, $plugin_id, update_option: true);
+    }
+
+    /**
      * Drop the stored license data (status, expiry) when the saved key no longer matches it, e.g. the key was
      * removed or replaced. The data only describes the key it was activated or checked with.
      * @param mixed $settings The saved settings: [plugin slug => license key].
@@ -334,24 +354,5 @@ class LicenseManager extends AbstractLicenceManager implements HttpFoundationReq
         }
 
         $this->clearLicense($plugin_id);
-    }
-
-    /**
-     * Cron callback.
-     * @param string $plugin_id
-     */
-    protected function cron(string $plugin_id): void
-    {
-        // Every instance listens on the same hook; only check the license this instance owns.
-        if ($plugin_id !== $this->parent->getSlug()) {
-            return;
-        }
-
-        $data = License::getLicenseData();
-        if (empty($data[$plugin_id]) || empty($data[$plugin_id]['license'])) {
-            return;
-        }
-        $license_key = $data[$plugin_id]['license'];
-        $this->checkLicense($license_key, $plugin_id, update_option: true);
     }
 }
