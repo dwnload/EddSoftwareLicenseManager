@@ -43,26 +43,26 @@ abstract class LicenseStatus extends BaseModel
     public const string ERROR_NO_ACTIVATIONS_LEFT = 'no_activations_left';
     public const string ERROR_SITE_INACTIVE = 'site_inactive';
 
-    /** @var  string $license */
+    /** @var string $license */
     private bool $success = false;
 
     private string $error = '';
 
     private string $license = '';
 
-    /** @var  string $item_name */
+    /** @var string $item_name */
     private string $item_name = '';
 
-    /** @var  string $expires */
+    /** @var string $expires */
     private string $expires = '';
 
-    /** @var  int $payment_id */
+    /** @var int $payment_id */
     private int $payment_id = 0;
 
-    /** @var  string $customer_name */
+    /** @var string $customer_name */
     private string $customer_name = '';
 
-    /** @var  string $customer_email */
+    /** @var string $customer_email */
     private string $customer_email = '';
 
     /**
@@ -80,14 +80,6 @@ abstract class LicenseStatus extends BaseModel
     public function getSuccess(): bool
     {
         return $this->success;
-    }
-
-    /**
-     * @param string $error
-     */
-    protected function setError(string $error): void
-    {
-        $this->error = trim($error);
     }
 
     /**
@@ -112,27 +104,11 @@ abstract class LicenseStatus extends BaseModel
     }
 
     /**
-     * @param string $licence
-     */
-    protected function setLicense(string $licence): void
-    {
-        $this->license = trim($licence);
-    }
-
-    /**
      * @return string
      */
     public function getLicense(): string
     {
         return $this->license;
-    }
-
-    /**
-     * @param string $item_name
-     */
-    protected function setItemName(string $item_name): void
-    {
-        $this->item_name = $item_name;
     }
 
     /**
@@ -144,15 +120,6 @@ abstract class LicenseStatus extends BaseModel
     }
 
     /**
-     * EDD sends `false` instead of a date for some failed responses.
-     * @param string|bool $expires
-     */
-    protected function setExpires(string|bool $expires): void
-    {
-        $this->expires = is_string($expires) ? $expires : '';
-    }
-
-    /**
      * @return string
      */
     public function getExpires(): string
@@ -161,27 +128,11 @@ abstract class LicenseStatus extends BaseModel
     }
 
     /**
-     * @param int|string $payment_id
-     */
-    protected function setPaymentId(int|string $payment_id): void
-    {
-        $this->payment_id = (int)$payment_id;
-    }
-
-    /**
      * @return int
      */
     public function getPaymentId(): int
     {
         return $this->payment_id;
-    }
-
-    /**
-     * @param string $customer_name
-     */
-    protected function setCustomerName(string $customer_name): void
-    {
-        $this->customer_name = $customer_name;
     }
 
     /**
@@ -198,6 +149,55 @@ abstract class LicenseStatus extends BaseModel
     public function setCustomerEmail(string $customer_email): void
     {
         $this->customer_email = $customer_email;
+    }
+
+    /**
+     * @param string $error
+     */
+    protected function setError(string $error): void
+    {
+        $this->error = trim($error);
+    }
+
+    /**
+     * @param string $licence
+     */
+    protected function setLicense(string $licence): void
+    {
+        $this->license = trim($licence);
+    }
+
+    /**
+     * @param string $item_name
+     */
+    protected function setItemName(string $item_name): void
+    {
+        $this->item_name = $item_name;
+    }
+
+    /**
+     * EDD sends `false` instead of a date for some failed responses.
+     * @param string|bool $expires
+     */
+    protected function setExpires(string|bool $expires): void
+    {
+        $this->expires = is_string($expires) ? $expires : '';
+    }
+
+    /**
+     * @param int|string $payment_id
+     */
+    protected function setPaymentId(int|string $payment_id): void
+    {
+        $this->payment_id = (int)$payment_id;
+    }
+
+    /**
+     * @param string $customer_name
+     */
+    protected function setCustomerName(string $customer_name): void
+    {
+        $this->customer_name = $customer_name;
     }
 
     /**

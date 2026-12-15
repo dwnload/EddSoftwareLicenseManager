@@ -54,7 +54,7 @@ use function wp_remote_post;
 use function wp_remote_retrieve_body;
 use function wp_remote_retrieve_response_code;
 
-// Exit if accessed directly
+// Exit if accessed directly.
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -131,12 +131,12 @@ class PluginUpdater implements WpHooksInterface
             $value = new stdClass();
         }
 
-        if (!empty($value->response) && !empty($value->response[$this->name]) && false === $this->wp_override) {
+        if (!empty($value->response) && !empty($value->response[$this->name]) && $this->wp_override === false) {
             return $value;
         }
 
         $current = $this->getRepoApiData();
-        if (false !== $current && is_object($current) && isset($current->new_version)) {
+        if ($current !== false && is_object($current) && isset($current->new_version)) {
             if (version_compare($this->version, $current->new_version, '<')) {
                 $value->response[$this->name] = $current;
             } else {
@@ -159,7 +159,7 @@ class PluginUpdater implements WpHooksInterface
      */
     protected function pluginsApiFilter(mixed $result, string $action = '', ?object $args = null): mixed
     {
-        if ('plugin_information' !== $action) {
+        if ($action !== 'plugin_information') {
             return $result;
         }
 
@@ -177,10 +177,10 @@ class PluginUpdater implements WpHooksInterface
             ],
         ];
 
-        // Get the transient where we store the api request for this plugin for 24 hours
+        // Get the transient where we store the api request for this plugin for 24 hours.
         $edd_api_request_transient = $this->getCachedVersionInfo();
 
-        //If we have no transient-saved value, run the API, set a fresh transient with the API value, and return that value too right now.
+        // If we have no transient-saved value, run the API, set a fresh transient with the API value, and return that value too right now.
         if (empty($edd_api_request_transient)) {
             $api_response = $this->apiRequest('plugin_information', $to_send);
 
@@ -343,7 +343,8 @@ class PluginUpdater implements WpHooksInterface
      */
     protected function showChangelog(): void
     {
-        if (empty($_REQUEST['edd_sl_action']) || 'view_plugin_changelog' !== $_REQUEST['edd_sl_action']) {
+        // phpcs:disable SlevomatCodingStandard.Variables.DisallowSuperGlobalVariable -- EDD's changelog link can arrive as GET or POST.
+        if (empty($_REQUEST['edd_sl_action']) || $_REQUEST['edd_sl_action'] !== 'view_plugin_changelog') {
             return;
         }
 
@@ -354,6 +355,7 @@ class PluginUpdater implements WpHooksInterface
         if (empty($_REQUEST['slug']) || $this->slug !== $_REQUEST['slug']) {
             return;
         }
+        // phpcs:enable
 
         if (!current_user_can('update_plugins')) {
             wp_die(
@@ -410,7 +412,7 @@ class PluginUpdater implements WpHooksInterface
      * Gets the plugin's tested version.
      *
      * @param object $version_info
-     * @return null|string
+     * @return string|null
      */
     private function getTestedVersion(object $version_info): ?string
     {
@@ -487,7 +489,7 @@ class PluginUpdater implements WpHooksInterface
             return false;
         }
 
-        // Don't allow a plugin to ping itself
+        // Don't allow a plugin to ping itself.
         if (trailingslashit(home_url()) === $this->api_url) {
             return false;
         }
@@ -562,7 +564,7 @@ class PluginUpdater implements WpHooksInterface
          * Filters the parameters sent in the API request.
          *
          * @param array $api_params The array of data sent in the request.
-         * @param array $api_data    The array of data set up in the class constructor.
+         * @param array $api_data The array of data set up in the class constructor.
          * @param string $plugin_file The full path and filename of the file.
          */
         $api_params = apply_filters(
@@ -630,7 +632,7 @@ class PluginUpdater implements WpHooksInterface
 
         $cache = get_option($cache_key);
 
-        // Cache is expired
+        // Cache is expired.
         if (empty($cache['timeout']) || time() > $cache['timeout']) {
             return false;
         }
@@ -662,7 +664,7 @@ class PluginUpdater implements WpHooksInterface
 
         update_option($cache_key, $data, 'no');
 
-        // Delete the duplicate option
+        // Delete the duplicate option.
         delete_option('edd_api_request_' . md5(serialize($this->slug . ($this->api_data['license'] ?? '') . $this->beta)));
     }
 

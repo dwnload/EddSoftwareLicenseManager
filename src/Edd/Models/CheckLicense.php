@@ -11,16 +11,16 @@ namespace Dwnload\EddSoftwareLicenseManager\Edd\Models;
 class CheckLicense extends LicenseStatus
 {
 
-    /** @var  string $checksum */
+    /** @var string $checksum */
     private string $checksum = '';
 
-    /** @var  int $license_limit */
+    /** @var int $license_limit */
     private int $license_limit = 0;
 
-    /** @var  int $site_count */
+    /** @var int $site_count */
     private int $site_count = 0;
 
-    /** @var  int|string $activations_left */
+    /** @var int|string $activations_left */
     private int|string $activations_left = 0;
 
     /**

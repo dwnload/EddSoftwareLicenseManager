@@ -55,6 +55,7 @@ abstract class AbstractLicenceManager
     public const string TRANSIENT_PREFIX = 'dwnload_edd_slm_';
     public const string LICENSE_SETTING = 'dwnload_license_data';
     public const string ERROR_REQUEST_FAILED = 'license_request_failed';
+
     protected PluginData $pluginData;
 
     /**

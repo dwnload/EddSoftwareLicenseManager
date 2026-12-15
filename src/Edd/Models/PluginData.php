@@ -47,27 +47,11 @@ class PluginData extends BaseModel
     private string $cache_key;
 
     /**
-     * @param string $url
-     */
-    protected function setApiUrl(string $url): void
-    {
-        $this->api_url = trailingslashit($url);
-    }
-
-    /**
      * @return string
      */
     public function getApiUrl(): string
     {
         return $this->api_url;
-    }
-
-    /**
-     * @param bool $allow_beta
-     */
-    protected function setBeta(bool $allow_beta): void
-    {
-        $this->beta = $allow_beta;
     }
 
     /**
@@ -79,27 +63,11 @@ class PluginData extends BaseModel
     }
 
     /**
-     * @param int $item_id
-     */
-    protected function setItemId(int $item_id): void
-    {
-        $this->item_id = $item_id;
-    }
-
-    /**
      * @return int
      */
     public function getItemId(): int
     {
         return $this->item_id;
-    }
-
-    /**
-     * @param string $item_name
-     */
-    protected function setItemName(string $item_name): void
-    {
-        $this->item_name = $item_name;
     }
 
     /**
@@ -111,27 +79,11 @@ class PluginData extends BaseModel
     }
 
     /**
-     * @param string $name
-     */
-    protected function setName(string $name): void
-    {
-        $this->name = $name;
-    }
-
-    /**
      * @return string
      */
     public function getName(): string
     {
         return $this->name;
-    }
-
-    /**
-     * @param string $license
-     */
-    protected function setLicense(string $license): void
-    {
-        $this->license = $license;
     }
 
     /**
@@ -143,27 +95,11 @@ class PluginData extends BaseModel
     }
 
     /**
-     * @param string $file
-     */
-    protected function setPluginFile(string $file): void
-    {
-        $this->plugin_file = $file;
-    }
-
-    /**
      * @return string
      */
     public function getPluginFile(): string
     {
         return $this->plugin_file;
-    }
-
-    /**
-     * @param string $slug
-     */
-    protected function setSlug(string $slug): void
-    {
-        $this->slug = $slug;
     }
 
     /**
@@ -175,27 +111,11 @@ class PluginData extends BaseModel
     }
 
     /**
-     * @param string $version
-     */
-    protected function setVersion(string $version): void
-    {
-        $this->version = $version;
-    }
-
-    /**
      * @return string
      */
     public function getVersion(): string
     {
         return $this->version;
-    }
-
-    /**
-     * @param bool $wp_override
-     */
-    protected function setWpOverride(bool $wp_override): void
-    {
-        $this->wp_override = $wp_override;
     }
 
     /**
@@ -207,18 +127,98 @@ class PluginData extends BaseModel
     }
 
     /**
-     * @param string $cache_key
-     */
-    protected function setCacheKey(string $cache_key): void
-    {
-        $this->cache_key = $cache_key;
-    }
-
-    /**
      * @return string
      */
     public function getCacheKey(): string
     {
         return $this->cache_key ?? md5(serialize($this->slug . $this->license . $this->beta));
+    }
+
+    /**
+     * @param string $url
+     */
+    protected function setApiUrl(string $url): void
+    {
+        $this->api_url = trailingslashit($url);
+    }
+
+    /**
+     * @param bool $allow_beta
+     */
+    protected function setBeta(bool $allow_beta): void
+    {
+        $this->beta = $allow_beta;
+    }
+
+    /**
+     * @param int $item_id
+     */
+    protected function setItemId(int $item_id): void
+    {
+        $this->item_id = $item_id;
+    }
+
+    /**
+     * @param string $item_name
+     */
+    protected function setItemName(string $item_name): void
+    {
+        $this->item_name = $item_name;
+    }
+
+    /**
+     * @param string $name
+     */
+    protected function setName(string $name): void
+    {
+        $this->name = $name;
+    }
+
+    /**
+     * @param string $license
+     */
+    protected function setLicense(string $license): void
+    {
+        $this->license = $license;
+    }
+
+    /**
+     * @param string $file
+     */
+    protected function setPluginFile(string $file): void
+    {
+        $this->plugin_file = $file;
+    }
+
+    /**
+     * @param string $slug
+     */
+    protected function setSlug(string $slug): void
+    {
+        $this->slug = $slug;
+    }
+
+    /**
+     * @param string $version
+     */
+    protected function setVersion(string $version): void
+    {
+        $this->version = $version;
+    }
+
+    /**
+     * @param bool $wp_override
+     */
+    protected function setWpOverride(bool $wp_override): void
+    {
+        $this->wp_override = $wp_override;
+    }
+
+    /**
+     * @param string $cache_key
+     */
+    protected function setCacheKey(string $cache_key): void
+    {
+        $this->cache_key = $cache_key;
     }
 }
