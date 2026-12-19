@@ -5,6 +5,9 @@ permissions:
 
 on:
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
 
 jobs:
   security-checker:
