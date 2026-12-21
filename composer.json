@@ -26,7 +26,7 @@
   "require": {
     "php": "^8.4",
     "composer/installers": "~2.0",
-    "dwnload/wp-settings-api": "^4.2",
+    "dwnload/wp-settings-api": "^4.3",
     "thefrosty/wp-utilities": "^4.4"
   },
   "require-dev": {
